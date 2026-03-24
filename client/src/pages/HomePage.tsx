@@ -38,22 +38,13 @@ const MENU_ITEMS = [
     textColor: "text-white",
     shadow: "shadow-blue-200",
   },
-  {
-    screen: "member-register" as Screen,
-    emoji: "📝",
-    title: "新規登録",
-    description: "新しい利用者を登録",
-    color: "from-green-400 to-green-600",
-    textColor: "text-white",
-    shadow: "shadow-green-200",
-  },
 ];
 
 const ADMIN_ITEM = {
   screen: "admin-menu" as Screen,
   emoji: "⚙️",
   title: "管理者メニュー",
-  description: "月次報告書・回数券管理・USB連携",
+  description: "利用者管理・月次報告書・回数券管理・USB連携",
 };
 
 const HomePage: React.FC<HomePageProps> = ({ onNavigate }) => {
