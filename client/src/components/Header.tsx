@@ -17,6 +17,7 @@ const SCREEN_TITLES: Record<Screen, string> = {
   "member-register": "新規利用者を登録",
   "member-edit": "利用者情報を編集",
   "usage-checkin": "チェックイン",
+  "ticket-issue": "回数券発行",
 };
 
 const Header: React.FC<HeaderProps> = ({ currentScreen, onNavigate }) => {

@@ -14,11 +14,20 @@ const MENU_ITEMS = [
   {
     screen: "usage-checkin" as Screen,
     emoji: "✅",
-    title: "チェックイン",
-    description: "来館記録・回数券消費",
+    title: "チェックイン（都度利用）",
+    description: "利用者を検索して料金を受け取る",
     color: "from-orange-400 to-orange-600",
     textColor: "text-white",
     shadow: "shadow-orange-200",
+  },
+  {
+    screen: "ticket-issue" as Screen,
+    emoji: "🎫",
+    title: "回数券発行",
+    description: "ばら売り（1枚）または11枚綴り",
+    color: "from-purple-400 to-purple-600",
+    textColor: "text-white",
+    shadow: "shadow-purple-200",
   },
   {
     screen: "member-search" as Screen,

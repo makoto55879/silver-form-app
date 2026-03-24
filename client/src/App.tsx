@@ -10,6 +10,7 @@ import MemberSearchPage from "./pages/MemberSearchPage";
 import MemberDetailPage from "./pages/MemberDetailPage";
 import MemberFormPage from "./pages/MemberFormPage";
 import CheckInPage from "./pages/CheckInPage";
+import TicketIssuePage from "./pages/TicketIssuePage";
 import { Toaster } from "@/components/ui/sonner";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import { ThemeProvider } from "./contexts/ThemeContext";
@@ -44,6 +45,8 @@ function SeniorApp() {
         return <MemberFormPage mode="edit" memberId={state.memberId} onNavigate={navigate} />;
       case "usage-checkin":
         return <CheckInPage onNavigate={navigate} />;
+      case "ticket-issue":
+        return <TicketIssuePage onNavigate={navigate} />;
       default:
         return <HomePage onNavigate={navigate} />;
     }

@@ -7,7 +7,7 @@
 
 import React, { useState, useCallback, useEffect } from "react";
 import type { Member, Screen } from "../types";
-import { RESIDENCE_LABELS, calcFee, calcAge } from "../types";
+import { RESIDENCE_LABELS, calcFee, calcAge } from "../types";  // isFreeを含む正式版calcFeeを使用
 import { searchMembers, getAllMembers, checkInDrop } from "../db";
 import { useKeyboardFocus } from "../hooks/useKeyboard";
 import MemberFormPage from "./MemberFormPage";
@@ -110,14 +110,17 @@ const CheckInPage: React.FC<CheckInPageProps> = ({ onNavigate }) => {
           <div className="bg-white rounded-2xl shadow-lg p-6 mb-6 border-2 border-green-200">
             <p className="text-2xl font-bold text-gray-800 mb-2">{selectedMember.name} さん</p>
             <p className="text-gray-500 mb-4">{selectedMember.name_kana}</p>
-            <div className="bg-green-50 rounded-xl p-4">
+            <div className={`rounded-xl p-4 ${
+                completedFee === 0 ? "bg-green-50" : "bg-orange-50"
+              }`}>
               <p className="text-base text-gray-600">ご利用料金</p>
-              <p className="text-5xl font-black text-green-700 mt-1">
-                ¥{completedFee.toLocaleString()}
-              </p>
-              <p className="text-sm text-orange-600 font-bold mt-2">
-                ※ 料金は仮設定です。正式な料金体系が決まり次第更新されます。
-              </p>
+              {completedFee === 0 ? (
+                <p className="text-5xl font-black text-green-700 mt-1">無料</p>
+              ) : (
+                <p className="text-5xl font-black text-orange-700 mt-1">
+                  ¥{completedFee.toLocaleString()}
+                </p>
+              )}
             </div>
           </div>
           <p className="text-lg text-gray-600 mb-8">
@@ -138,7 +141,7 @@ const CheckInPage: React.FC<CheckInPageProps> = ({ onNavigate }) => {
   // ===== 料金確認画面 =====
   if (step === "fee-confirm" && selectedMember) {
     const age = calcAge(selectedMember.birth_date);
-    const { fee, breakdown } = calcFee({
+    const { fee, breakdown, isFree } = calcFee({
       age,
       residence: selectedMember.residence,
       uses_power_rehab: selectedMember.uses_power_rehab,
@@ -178,17 +181,27 @@ const CheckInPage: React.FC<CheckInPageProps> = ({ onNavigate }) => {
           </div>
 
           {/* 料金表示 */}
-          <div className="bg-white rounded-2xl shadow-md border-2 border-orange-300 p-6 text-center">
+          <div className={`bg-white rounded-2xl shadow-md border-2 p-6 text-center ${
+            isFree ? "border-green-300" : "border-orange-300"
+          }`}>
             <h2 className="text-xl font-bold text-gray-700 mb-3">💴 ご利用料金</h2>
-            <p className="text-6xl font-black text-orange-600 mb-2">
-              ¥{fee.toLocaleString()}
-            </p>
-            <p className="text-sm text-gray-500 bg-gray-50 rounded-lg px-3 py-2 inline-block">
-              {breakdown}
-            </p>
-            <p className="text-xs text-orange-500 font-bold mt-3">
-              ⚠ 料金は仮設定です。正式な料金体系が決まり次第更新されます。
-            </p>
+            {isFree ? (
+              <>
+                <p className="text-6xl font-black text-green-600 mb-2">無料</p>
+                <p className="text-sm text-green-700 bg-green-50 rounded-lg px-3 py-2 inline-block font-bold">
+                  {breakdown}
+                </p>
+              </>
+            ) : (
+              <>
+                <p className="text-6xl font-black text-orange-600 mb-2">
+                  ¥{fee.toLocaleString()}
+                </p>
+                <p className="text-sm text-gray-500 bg-gray-50 rounded-lg px-3 py-2 inline-block">
+                  {breakdown}
+                </p>
+              </>
+            )}
           </div>
 
           {/* アクションボタン */}
@@ -199,7 +212,7 @@ const CheckInPage: React.FC<CheckInPageProps> = ({ onNavigate }) => {
               disabled={isProcessing}
               className="btn-senior-primary w-full text-2xl py-5"
             >
-              {isProcessing ? "処理中..." : "✅ 料金を受け取りチェックイン"}
+              {isProcessing ? "処理中..." : isFree ? "✅ チェックイン（無料）" : "✅ 料金を受け取りチェックイン"}
             </button>
             <button
               type="button"

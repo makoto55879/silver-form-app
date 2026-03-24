@@ -179,6 +179,37 @@ export async function addTickets(memberId: number, count: number): Promise<void>
   saveMembers(members);
 }
 
+/**
+ * 回数券を発行する（枚数追加・料金記録）
+ * @param memberId  利用者ID
+ * @param count     発行枚数
+ * @param totalFee  合計金額（円）
+ */
+export async function issueTicket(
+  memberId: number,
+  count: number,
+  totalFee: number
+): Promise<void> {
+  const members = loadMembers();
+  const idx = members.findIndex((m) => m.id === memberId);
+  if (idx === -1) throw new Error(`利用者ID ${memberId} が見つかりません`);
+  // 回数券枚数を加算
+  members[idx].ticket_count += count;
+  saveMembers(members);
+
+  // 発行記録を履歴に保存（購入の記録としてfeeを記録、ticket_usedは負値で発行枚数を表現）
+  const history = loadHistory();
+  history.push({
+    id:          historyIdSeq++,
+    member_id:   memberId,
+    used_at:     nowStr(),
+    fee:         totalFee,
+    ticket_used: -count, // 負値で「発行」を表現（正値は「消費」）
+    note:        `回数券発行 ${count}枚`,
+  });
+  saveHistory(history);
+}
+
 /** 利用履歴を取得（直近20件） */
 export async function getUsageHistory(memberId: number): Promise<UsageHistory[]> {
   return loadHistory()

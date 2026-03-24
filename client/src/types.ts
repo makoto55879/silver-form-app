@@ -68,8 +68,7 @@ export interface UsageHistory {
 }
 
 // ========================================
-// 金額計算（プレースホルダー）
-// ※ 実際の料金体系はユーザーから後日提供予定
+// 金額計算
 // ========================================
 
 export interface FeeCondition {
@@ -82,45 +81,115 @@ export interface FeeCondition {
 }
 
 export interface FeeResult {
-  /** 利用料金（円） */
+  /** 1回あたり利用料金（円）。無料の場合は0 */
   fee: number;
   /** 料金の内訳説明 */
   breakdown: string;
+  /** 無料対象かどうか */
+  isFree: boolean;
 }
 
 /**
- * 利用料金を計算する（プレースホルダー実装）
- * ※ 実際の料金体系が決まり次第、この関数を更新してください
+ * 1回あたりのジム利用料金を計算する
  *
- * 現在の仮ルール（要確認・要更新）：
- * - 村内・パワリハあり: 300円
- * - 村内・パワリハなし: 200円
- * - 村外・パワリハあり: 500円
- * - 村外・パワリハなし: 400円
+ * 料金体系：
+ * ・無料対象：中学生以下（15歳以下）、またはパワリハ対象者
+ * ・村内在住：60歳以上 → 100円 / 60歳未満 → 200円
+ * ・村外在住：60歳以上 → 200円 / 60歳未満 → 300円
  */
 export function calcFee(cond: FeeCondition): FeeResult {
-  // TODO: 実際の料金体系に差し替えてください
+  // 無料対象①：パワリハ対象者
+  if (cond.uses_power_rehab) {
+    return { fee: 0, breakdown: "パワーリハビリ対象者 → 無料", isFree: true };
+  }
+
+  // 無料対象②：中学生以下（15歳以下）
+  if (cond.age <= 15) {
+    return { fee: 0, breakdown: "中学生以下（15歳以下） → 無料", isFree: true };
+  }
+
   const inVillage = cond.residence === "in_village";
-  const withRehab = cond.uses_power_rehab;
+  const isSenior = cond.age >= 60; // 60歳以上
 
   let fee = 0;
   let breakdown = "";
 
-  if (inVillage && withRehab) {
-    fee = 300;
-    breakdown = "村内・パワリハあり → 300円（仮）";
-  } else if (inVillage && !withRehab) {
+  if (inVillage && isSenior) {
+    fee = 100;
+    breakdown = `村内在住・${cond.age}歳（60歳以上） → 100円`;
+  } else if (inVillage && !isSenior) {
     fee = 200;
-    breakdown = "村内・パワリハなし → 200円（仮）";
-  } else if (!inVillage && withRehab) {
-    fee = 500;
-    breakdown = "村外・パワリハあり → 500円（仮）";
+    breakdown = `村内在住・${cond.age}歳（60歳未満） → 200円`;
+  } else if (!inVillage && isSenior) {
+    fee = 200;
+    breakdown = `村外在住・${cond.age}歳（60歳以上） → 200円`;
   } else {
-    fee = 400;
-    breakdown = "村外・パワリハなし → 400円（仮）";
+    fee = 300;
+    breakdown = `村外在住・${cond.age}歳（60歳未満） → 300円`;
   }
 
-  return { fee, breakdown };
+  return { fee, breakdown, isFree: false };
+}
+
+/** 回数券の種類 */
+export type TicketType = "single" | "bulk_11";
+
+export interface TicketFeeResult {
+  /** 購入枚数 */
+  count: number;
+  /** 合計金額（円） */
+  totalFee: number;
+  /** 1枚あたりの金額 */
+  unitFee: number;
+  /** 値引き額（まとめ売りの場合） */
+  discount: number;
+  /** 内訳説明 */
+  breakdown: string;
+}
+
+/**
+ * 回数券の料金を計算する
+ *
+ * ・ばら売り（1枚〜）：1枚あたりの料金 × 枚数
+ * ・11枚綴り：1枚あたり料金 × 10枚分（1枚分値引き）
+ */
+export function calcTicketFee(
+  cond: FeeCondition,
+  type: TicketType
+): TicketFeeResult {
+  const { fee: unitFee, isFree } = calcFee(cond);
+
+  if (isFree) {
+    return {
+      count: type === "bulk_11" ? 11 : 1,
+      totalFee: 0,
+      unitFee: 0,
+      discount: 0,
+      breakdown: "無料対象者のため回数券は不要です",
+    };
+  }
+
+  if (type === "bulk_11") {
+    // 11枚綴り：1枚分値引き（10枚分の金額）
+    const totalFee = unitFee * 10;
+    const discount = unitFee;
+    return {
+      count: 11,
+      totalFee,
+      unitFee,
+      discount,
+      breakdown: `11枚綴り：${unitFee}円 × 10枚分 = ${totalFee}円（${discount}円引き）`,
+    };
+  } else {
+    // ばら売り：1枚
+    return {
+      count: 1,
+      totalFee: unitFee,
+      unitFee,
+      discount: 0,
+      breakdown: `ばら売り1枚：${unitFee}円`,
+    };
+  }
 }
 
 /** 生年月日（YYYY-MM-DD）から現在の年齢を計算する */
@@ -146,4 +215,5 @@ export type Screen =
   | "member-detail"
   | "member-register"
   | "member-edit"
-  | "usage-checkin";
+  | "usage-checkin"
+  | "ticket-issue";
