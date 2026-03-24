@@ -19,6 +19,14 @@ function getStoredPin(): string {
 
 const ADMIN_MENU_ITEMS = [
   {
+    screen: "admin-member" as Screen,
+    emoji: "👥",
+    title: "利用者管理",
+    description: "新規登録・情報編集・削除",
+    color: "from-orange-500 to-orange-700",
+    shadow: "shadow-orange-200",
+  },
+  {
     screen: "monthly-report" as Screen,
     emoji: "📊",
     title: "月次報告書生成",

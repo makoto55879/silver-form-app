@@ -85,13 +85,9 @@ const MemberSearchPage: React.FC<MemberSearchPageProps> = ({ onNavigate }) => {
                 {query ? `「${query}」に一致する利用者が見つかりません` : "利用者が登録されていません"}
               </p>
               {!query && (
-                <button
-                  type="button"
-                  onClick={() => onNavigate("member-register")}
-                  className="mt-6 btn-senior-primary"
-                >
-                  📝 新規登録する
-                </button>
+                <p className="mt-4 text-sm text-gray-400">
+                  利用者の登録は「管理者メニュー」から行ってください
+                </p>
               )}
             </div>
           )}
@@ -162,18 +158,7 @@ const MemberSearchPage: React.FC<MemberSearchPageProps> = ({ onNavigate }) => {
         </div>
       </div>
 
-      {/* 新規登録ボタン（フッター） */}
-      <div className="bg-white border-t border-gray-200 px-4 py-3 shadow-lg flex-shrink-0">
-        <div className="max-w-2xl mx-auto">
-          <button
-            type="button"
-            onClick={() => onNavigate("member-register")}
-            className="btn-senior-primary w-full"
-          >
-            📝 新規利用者を登録する
-          </button>
-        </div>
-      </div>
+
     </div>
   );
 };

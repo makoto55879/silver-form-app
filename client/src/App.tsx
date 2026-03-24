@@ -18,6 +18,7 @@ import TicketManagePage from "./pages/TicketManagePage";
 import TicketPrintPage from "./pages/TicketPrintPage";
 import UsbExportPage from "./pages/UsbExportPage";
 import UsbImportPage from "./pages/UsbImportPage";
+import AdminMemberPage from "./pages/AdminMemberPage";
 import HealthApp from "./HealthApp";
 import { Toaster } from "@/components/ui/sonner";
 import { TooltipProvider } from "@/components/ui/tooltip";
@@ -70,6 +71,8 @@ function SeniorApp() {
         return <UsbExportPage onNavigate={navigate} />;
       case "usb-import":
         return <UsbImportPage onNavigate={navigate} />;
+      case "admin-member":
+        return <AdminMemberPage onNavigate={navigate} />;
       default:
         return <HomePage onNavigate={navigate} />;
     }

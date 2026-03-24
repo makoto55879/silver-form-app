@@ -5,7 +5,7 @@
 import React, { useState, useEffect } from "react";
 import type { Member, UsageHistory, Screen } from "../types";
 import { GENDER_LABELS, RESIDENCE_LABELS, calcAge } from "../types";
-import { getMemberById, getUsageHistory, addTickets, deleteMember } from "../db";
+import { getMemberById, getUsageHistory } from "../db";
 
 interface MemberDetailPageProps {
   memberId: number;
@@ -16,11 +16,6 @@ const MemberDetailPage: React.FC<MemberDetailPageProps> = ({ memberId, onNavigat
   const [member, setMember] = useState<Member | null>(null);
   const [history, setHistory] = useState<UsageHistory[]>([]);
   const [isLoading, setIsLoading] = useState(true);
-  const [showDeleteConfirm, setShowDeleteConfirm] = useState(false);
-  const [showAddTicket, setShowAddTicket] = useState(false);
-  const [addTicketCount, setAddTicketCount] = useState(10);
-  const [message, setMessage] = useState<{ type: "success" | "error"; text: string } | null>(null);
-
   const loadData = async () => {
     setIsLoading(true);
     try {
@@ -33,27 +28,6 @@ const MemberDetailPage: React.FC<MemberDetailPageProps> = ({ memberId, onNavigat
   };
 
   useEffect(() => { loadData(); }, [memberId]);
-
-  const showMsg = (type: "success" | "error", text: string) => {
-    setMessage({ type, text });
-    setTimeout(() => setMessage(null), 3000);
-  };
-
-  const handleAddTickets = async () => {
-    try {
-      await addTickets(memberId, addTicketCount);
-      await loadData();
-      setShowAddTicket(false);
-      showMsg("success", `回数券を${addTicketCount}枚追加しました`);
-    } catch { showMsg("error", "回数券の追加に失敗しました"); }
-  };
-
-  const handleDelete = async () => {
-    try {
-      await deleteMember(memberId);
-      onNavigate("member-search");
-    } catch { showMsg("error", "削除に失敗しました"); setShowDeleteConfirm(false); }
-  };
 
   if (isLoading) return (
     <div className="flex items-center justify-center h-full">
@@ -73,13 +47,6 @@ const MemberDetailPage: React.FC<MemberDetailPageProps> = ({ memberId, onNavigat
   return (
     <div className="flex flex-col h-full overflow-y-auto">
       <div className="max-w-2xl mx-auto w-full px-4 py-5 space-y-4">
-
-        {/* メッセージ */}
-        {message && (
-          <div className={`fixed top-20 left-1/2 -translate-x-1/2 z-50 px-6 py-4 rounded-xl shadow-xl text-lg font-bold ${message.type === "success" ? "bg-green-600 text-white" : "bg-red-600 text-white"}`} role="alert">
-            {message.type === "success" ? "✅ " : "⚠ "}{message.text}
-          </div>
-        )}
 
         {/* 利用者情報カード */}
         <div className="card-senior">
@@ -125,30 +92,17 @@ const MemberDetailPage: React.FC<MemberDetailPageProps> = ({ memberId, onNavigat
           )}
         </div>
 
-        {/* アクションボタン */}
-        <div className="grid grid-cols-2 gap-3">
-          <button type="button" onClick={() => setShowAddTicket(true)}
-            className="btn-senior bg-blue-600 hover:bg-blue-700 text-white rounded-xl p-5 flex flex-col items-center gap-2">
-            <span className="text-3xl">🎫</span>
-            <span className="text-lg font-bold">回数券を追加</span>
-            <span className="text-xs opacity-80">購入時に使用</span>
-          </button>
-          <button type="button" onClick={() => onNavigate("member-edit", member.id)}
-            className="btn-senior bg-gray-600 hover:bg-gray-700 text-white rounded-xl p-5 flex flex-col items-center gap-2">
-            <span className="text-3xl">✏️</span>
-            <span className="text-lg font-bold">情報を編集</span>
-          </button>
+        {/* アクションボタン（閲覧専用：チェックインのみ） */}
+        <div className="flex flex-col gap-3">
           <button type="button" onClick={() => onNavigate("usage-checkin")}
-            className="btn-senior bg-orange-500 hover:bg-orange-600 text-white rounded-xl p-5 flex flex-col items-center gap-2 col-span-2">
+            className="btn-senior bg-orange-500 hover:bg-orange-600 text-white rounded-xl p-5 flex flex-col items-center gap-2">
             <span className="text-3xl">✅</span>
             <span className="text-lg font-bold">チェックインへ</span>
             <span className="text-xs opacity-80">都度利用受付</span>
           </button>
-          <button type="button" onClick={() => setShowDeleteConfirm(true)}
-            className="btn-senior bg-red-600 hover:bg-red-700 text-white rounded-xl p-5 flex flex-col items-center gap-2 col-span-2">
-            <span className="text-3xl">🗑️</span>
-            <span className="text-lg font-bold">削除する</span>
-          </button>
+          <p className="text-xs text-gray-400 text-center">
+            利用者情報の編集・削除は「管理者メニュー」から行ってください
+          </p>
         </div>
 
         {/* 利用履歴 */}
@@ -178,40 +132,7 @@ const MemberDetailPage: React.FC<MemberDetailPageProps> = ({ memberId, onNavigat
         </div>
       </div>
 
-      {/* 回数券追加モーダル */}
-      {showAddTicket && (
-        <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50 p-4">
-          <div className="bg-white rounded-2xl shadow-2xl p-8 max-w-sm w-full">
-            <h3 className="text-2xl font-bold text-gray-800 mb-6 text-center">🎫 回数券を追加</h3>
-            <div className="flex items-center justify-center gap-4 mb-6">
-              <button type="button" onClick={() => setAddTicketCount(Math.max(1, addTicketCount - 1))} className="dial-btn">−</button>
-              <div className="dial-value">{addTicketCount}<span className="text-lg font-normal ml-1">枚</span></div>
-              <button type="button" onClick={() => setAddTicketCount(Math.min(100, addTicketCount + 1))} className="dial-btn">＋</button>
-            </div>
-            <div className="flex gap-3">
-              <button type="button" onClick={() => setShowAddTicket(false)} className="btn-senior-outline flex-1">キャンセル</button>
-              <button type="button" onClick={handleAddTickets} className="btn-senior-primary flex-1">追加する</button>
-            </div>
-          </div>
-        </div>
-      )}
 
-      {/* 削除確認モーダル */}
-      {showDeleteConfirm && (
-        <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50 p-4">
-          <div className="bg-white rounded-2xl shadow-2xl p-8 max-w-sm w-full">
-            <h3 className="text-2xl font-bold text-red-600 mb-4 text-center">⚠ 削除の確認</h3>
-            <p className="text-lg text-gray-700 text-center mb-6">
-              <strong>{member.name}</strong> さんのデータを削除しますか？<br />
-              <span className="text-red-600 font-bold">この操作は元に戻せません。</span>
-            </p>
-            <div className="flex gap-3">
-              <button type="button" onClick={() => setShowDeleteConfirm(false)} className="btn-senior-outline flex-1">キャンセル</button>
-              <button type="button" onClick={handleDelete} className="btn-senior-danger flex-1">削除する</button>
-            </div>
-          </div>
-        </div>
-      )}
     </div>
   );
 };

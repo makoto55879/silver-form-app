@@ -219,6 +219,7 @@ export type Screen =
   | "ticket-issue"
   // 管理者画面
   | "admin-menu"
+  | "admin-member"
   | "monthly-report"
   | "ticket-manage"
   | "ticket-print"

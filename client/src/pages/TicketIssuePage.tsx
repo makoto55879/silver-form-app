@@ -408,16 +408,9 @@ const TicketIssuePage: React.FC<TicketIssuePageProps> = ({ onNavigate }) => {
               <p className="text-xl text-gray-500 mb-2">
                 {query ? `「${query}」に一致する方が見つかりません` : "利用者が登録されていません"}
               </p>
-              <p className="text-base text-gray-400 mb-6">
-                先に利用者登録を行ってください
+              <p className="text-base text-gray-400 mb-4">
+                利用者の登録は「管理者メニュー」から行ってください
               </p>
-              <button
-                type="button"
-                onClick={() => onNavigate("member-register")}
-                className="btn-senior-primary"
-              >
-                📝 新規利用者を登録する
-              </button>
             </div>
           )}
 
