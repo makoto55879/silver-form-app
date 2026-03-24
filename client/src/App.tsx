@@ -13,6 +13,7 @@ import CheckInPage from "./pages/CheckInPage";
 import { Toaster } from "@/components/ui/sonner";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import { ThemeProvider } from "./contexts/ThemeContext";
+import KeyboardButton from "./components/KeyboardButton";
 
 interface AppState {
   screen: Screen;
@@ -54,6 +55,8 @@ function SeniorApp() {
       <main className="flex-1 overflow-hidden">
         {renderScreen()}
       </main>
+      {/* タッチキーボード起動ボタン（常駐フローティング） */}
+      <KeyboardButton />
     </div>
   );
 }
