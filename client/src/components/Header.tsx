@@ -21,6 +21,7 @@ const SCREEN_TITLES: Record<Screen, string> = {
   // 管理者画面
   "admin-menu": "管理者メニュー",
   "admin-member": "利用者管理",
+  "admin-health": "健康福祉課（照合システム）",
   "monthly-report": "月次報告書生成",
   "ticket-manage": "回数券管理表",
   "ticket-print": "回数券印刷",

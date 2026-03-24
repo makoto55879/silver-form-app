@@ -1,10 +1,12 @@
 // ========================================
 // S-08 管理者メニュー画面
 // PINコード認証後に管理機能へのナビゲーションを提供する
+// 健康福祉課アプリもここから起動する
 // ========================================
 
 import React, { useState } from "react";
 import type { Screen } from "../types";
+import HealthApp from "../HealthApp";
 
 interface AdminMenuPageProps {
   onNavigate: (screen: Screen) => void;
@@ -29,8 +31,8 @@ const ADMIN_MENU_ITEMS = [
   {
     screen: "monthly-report" as Screen,
     emoji: "📊",
-    title: "月次報告書生成",
-    description: "XLSX・PDF形式で報告書を出力",
+    title: "月次報告書・USB出力",
+    description: "報告書生成・回収回数券のUSB出力をまとめて実施",
     color: "from-blue-500 to-blue-700",
     shadow: "shadow-blue-200",
   },
@@ -51,20 +53,20 @@ const ADMIN_MENU_ITEMS = [
     shadow: "shadow-purple-200",
   },
   {
-    screen: "usb-export" as Screen,
-    emoji: "💾",
-    title: "USB出力",
-    description: "回数券データをUSBへ書き出す",
-    color: "from-teal-500 to-teal-700",
-    shadow: "shadow-teal-200",
-  },
-  {
     screen: "usb-import" as Screen,
     emoji: "📥",
-    title: "USB取込",
-    description: "健康福祉課の承認データを取り込む",
+    title: "USB取込（承認済データ）",
+    description: "健康福祉課の承認済データを取り込む",
     color: "from-green-500 to-green-700",
     shadow: "shadow-green-200",
+  },
+  {
+    screen: "admin-health" as Screen,
+    emoji: "🏥",
+    title: "健康福祉課（照合システム）",
+    description: "USB取込・バーコード照合・承認データ出力",
+    color: "from-teal-500 to-teal-700",
+    shadow: "shadow-teal-200",
   },
 ];
 
@@ -76,6 +78,7 @@ const AdminMenuPage: React.FC<AdminMenuPageProps> = ({ onNavigate }) => {
   const [newPin, setNewPin] = useState("");
   const [newPinConfirm, setNewPinConfirm] = useState("");
   const [pinChangeMsg, setPinChangeMsg] = useState("");
+  const [showHealthApp, setShowHealthApp] = useState(false);
 
   const handlePinInput = (digit: string) => {
     if (pin.length >= 4) return;
@@ -118,6 +121,23 @@ const AdminMenuPage: React.FC<AdminMenuPageProps> = ({ onNavigate }) => {
       setPinChangeMsg("");
     }, 1200);
   };
+
+  const handleMenuClick = (screen: Screen) => {
+    if (screen === "admin-health") {
+      setShowHealthApp(true);
+    } else {
+      onNavigate(screen);
+    }
+  };
+
+  // 健康福祉課アプリを全画面表示
+  if (showHealthApp) {
+    return (
+      <div className="flex flex-col h-full overflow-hidden">
+        <HealthApp onExit={() => setShowHealthApp(false)} />
+      </div>
+    );
+  }
 
   // PIN入力画面
   if (!authenticated) {
@@ -216,7 +236,7 @@ const AdminMenuPage: React.FC<AdminMenuPageProps> = ({ onNavigate }) => {
             <button
               key={item.screen}
               type="button"
-              onClick={() => onNavigate(item.screen)}
+              onClick={() => handleMenuClick(item.screen)}
               className={`
                 w-full rounded-2xl p-5
                 bg-gradient-to-r ${item.color}

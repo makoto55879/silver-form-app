@@ -16,7 +16,11 @@ interface HealthAppState {
   sessionId?: string;
 }
 
-const HealthApp: React.FC = () => {
+interface HealthAppProps {
+  onExit?: () => void;
+}
+
+const HealthApp: React.FC<HealthAppProps> = ({ onExit }) => {
   const [state, setState] = useState<HealthAppState>({ screen: "h-home" });
 
   const navigate = (screen: HealthScreen, sessionId?: string) => {
@@ -49,7 +53,7 @@ const HealthApp: React.FC = () => {
       <header className="bg-teal-600 text-white shadow-lg flex-shrink-0">
         <div className="flex items-center h-16 px-4 gap-3">
           {/* 戻るボタン */}
-          {!isHome && (
+          {!isHome ? (
             <button
               type="button"
               onClick={() => navigate("h-home")}
@@ -60,7 +64,18 @@ const HealthApp: React.FC = () => {
                 <path strokeLinecap="round" strokeLinejoin="round" d="M15 19l-7-7 7-7" />
               </svg>
             </button>
-          )}
+          ) : onExit ? (
+            <button
+              type="button"
+              onClick={onExit}
+              className="flex items-center justify-center w-10 h-10 rounded-full bg-white/20 hover:bg-white/30 active:bg-white/40 transition-colors duration-100 flex-shrink-0"
+              aria-label="管理者メニューに戻る"
+            >
+              <svg xmlns="http://www.w3.org/2000/svg" className="w-6 h-6" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2.5}>
+                <path strokeLinecap="round" strokeLinejoin="round" d="M15 19l-7-7 7-7" />
+              </svg>
+            </button>
+          ) : null}
 
           {/* タイトル */}
           <div className="flex items-center gap-3 flex-1 min-w-0">

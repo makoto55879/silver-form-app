@@ -1,6 +1,7 @@
 // ========================================
 // メインアプリコンポーネント（Webプレビュー版）
-// 社協アプリ ⇔ 健康福祉課アプリ のタブ切り替え
+// 社協（シニアジム受付）アプリ
+// 健康福祉課アプリは管理者メニュー配下に移動
 // ========================================
 
 import React, { useState } from "react";
@@ -16,16 +17,12 @@ import AdminMenuPage from "./pages/AdminMenuPage";
 import MonthlyReportPage from "./pages/MonthlyReportPage";
 import TicketManagePage from "./pages/TicketManagePage";
 import TicketPrintPage from "./pages/TicketPrintPage";
-import UsbExportPage from "./pages/UsbExportPage";
 import UsbImportPage from "./pages/UsbImportPage";
 import AdminMemberPage from "./pages/AdminMemberPage";
-import HealthApp from "./HealthApp";
 import { Toaster } from "@/components/ui/sonner";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import { ThemeProvider } from "./contexts/ThemeContext";
 import KeyboardButton from "./components/KeyboardButton";
-
-type AppMode = "shakyou" | "health";
 
 interface AppState {
   screen: Screen;
@@ -67,12 +64,14 @@ function SeniorApp() {
         return <TicketManagePage onNavigate={navigate} />;
       case "ticket-print":
         return <TicketPrintPage onNavigate={navigate} />;
-      case "usb-export":
-        return <UsbExportPage onNavigate={navigate} />;
       case "usb-import":
         return <UsbImportPage onNavigate={navigate} />;
       case "admin-member":
         return <AdminMemberPage onNavigate={navigate} />;
+      // 健康福祉課アプリは admin-health として管理者メニュー配下で表示
+      case "admin-health":
+        // AdminMenuPage 内で HealthApp を埋め込むため、ここは admin-menu にフォールバック
+        return <AdminMenuPage onNavigate={navigate} />;
       default:
         return <HomePage onNavigate={navigate} />;
     }
@@ -91,44 +90,12 @@ function SeniorApp() {
 }
 
 export default function App() {
-  const [appMode, setAppMode] = useState<AppMode>("shakyou");
-
   return (
     <ThemeProvider defaultTheme="light">
       <TooltipProvider>
         <Toaster />
         <div className="flex flex-col h-screen">
-          {/* アプリ切り替えタブ */}
-          <div className="flex-shrink-0 bg-gray-800 flex">
-            <button
-              type="button"
-              onClick={() => setAppMode("shakyou")}
-              className={`flex-1 py-2 text-sm font-bold transition-all ${
-                appMode === "shakyou"
-                  ? "bg-orange-500 text-white"
-                  : "text-gray-400 hover:text-gray-200 hover:bg-gray-700"
-              }`}
-            >
-              🏋️ 社協（シニアジム受付）
-            </button>
-            <div className="w-px bg-gray-600" />
-            <button
-              type="button"
-              onClick={() => setAppMode("health")}
-              className={`flex-1 py-2 text-sm font-bold transition-all ${
-                appMode === "health"
-                  ? "bg-teal-600 text-white"
-                  : "text-gray-400 hover:text-gray-200 hover:bg-gray-700"
-              }`}
-            >
-              🏥 健康福祉課（照合システム）
-            </button>
-          </div>
-
-          {/* アプリ本体 */}
-          <div className="flex-1 overflow-hidden">
-            {appMode === "shakyou" ? <SeniorApp /> : <HealthApp />}
-          </div>
+          <SeniorApp />
         </div>
       </TooltipProvider>
     </ThemeProvider>

@@ -220,6 +220,7 @@ export type Screen =
   // 管理者画面
   | "admin-menu"
   | "admin-member"
+  | "admin-health"
   | "monthly-report"
   | "ticket-manage"
   | "ticket-print"
