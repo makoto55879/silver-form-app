@@ -1,42 +1,70 @@
+// ========================================
+// メインアプリコンポーネント（Webプレビュー版）
+// ========================================
+
+import React, { useState } from "react";
+import type { Screen } from "./types";
+import Header from "./components/Header";
+import HomePage from "./pages/HomePage";
+import MemberSearchPage from "./pages/MemberSearchPage";
+import MemberDetailPage from "./pages/MemberDetailPage";
+import MemberFormPage from "./pages/MemberFormPage";
+import CheckInPage from "./pages/CheckInPage";
 import { Toaster } from "@/components/ui/sonner";
 import { TooltipProvider } from "@/components/ui/tooltip";
-import NotFound from "@/pages/NotFound";
-import { Route, Switch } from "wouter";
-import ErrorBoundary from "./components/ErrorBoundary";
 import { ThemeProvider } from "./contexts/ThemeContext";
-import Home from "./pages/Home";
 
+interface AppState {
+  screen: Screen;
+  memberId?: number;
+}
 
-function Router() {
+function SeniorApp() {
+  const [state, setState] = useState<AppState>({ screen: "home" });
+
+  const navigate = (screen: Screen, memberId?: number) => {
+    setState({ screen, memberId });
+    window.scrollTo({ top: 0, behavior: "smooth" });
+  };
+
+  const renderScreen = () => {
+    switch (state.screen) {
+      case "home":
+        return <HomePage onNavigate={navigate} />;
+      case "member-search":
+        return <MemberSearchPage onNavigate={navigate} />;
+      case "member-detail":
+        if (!state.memberId) { navigate("member-search"); return null; }
+        return <MemberDetailPage memberId={state.memberId} onNavigate={navigate} />;
+      case "member-register":
+        return <MemberFormPage mode="register" onNavigate={navigate} />;
+      case "member-edit":
+        if (!state.memberId) { navigate("member-search"); return null; }
+        return <MemberFormPage mode="edit" memberId={state.memberId} onNavigate={navigate} />;
+      case "usage-checkin":
+        return <CheckInPage onNavigate={navigate} />;
+      default:
+        return <HomePage onNavigate={navigate} />;
+    }
+  };
+
   return (
-    <Switch>
-      <Route path={"/"} component={Home} />
-      <Route path={"/404"} component={NotFound} />
-      {/* Final fallback route */}
-      <Route component={NotFound} />
-    </Switch>
+    <div className="flex flex-col h-screen bg-gray-100 overflow-hidden">
+      <Header currentScreen={state.screen} onNavigate={navigate} />
+      <main className="flex-1 overflow-hidden">
+        {renderScreen()}
+      </main>
+    </div>
   );
 }
 
-// NOTE: About Theme
-// - First choose a default theme according to your design style (dark or light bg), than change color palette in index.css
-//   to keep consistent foreground/background color across components
-// - If you want to make theme switchable, pass `switchable` ThemeProvider and use `useTheme` hook
-
-function App() {
+export default function App() {
   return (
-    <ErrorBoundary>
-      <ThemeProvider
-        defaultTheme="light"
-        // switchable
-      >
-        <TooltipProvider>
-          <Toaster />
-          <Router />
-        </TooltipProvider>
-      </ThemeProvider>
-    </ErrorBoundary>
+    <ThemeProvider defaultTheme="light">
+      <TooltipProvider>
+        <Toaster />
+        <SeniorApp />
+      </TooltipProvider>
+    </ThemeProvider>
   );
 }
-
-export default App;
