@@ -6,7 +6,7 @@
 import type { Member, MemberFormData, UsageHistory } from "./types";
 
 const MEMBERS_KEY = "senior_gym_members";
-const HISTORY_KEY = "senior_gym_history";
+const HISTORY_KEY  = "senior_gym_history";
 let memberIdSeq = 1;
 let historyIdSeq = 1;
 
@@ -52,7 +52,7 @@ function nowStr(): string {
 
 // --- 公開API ---
 
-/** 全利用者を取得（名前順） */
+/** 全利用者を取得（ふりがな順） */
 export async function getAllMembers(): Promise<Member[]> {
   const members = loadMembers();
   return members.sort((a, b) => a.name_kana.localeCompare(b.name_kana, "ja"));
@@ -82,8 +82,16 @@ export async function insertMember(data: MemberFormData): Promise<number> {
   const members = loadMembers();
   const newMember: Member = {
     id: memberIdSeq++,
-    ...data,
-    created_at: nowStr(),
+    name:             data.name,
+    name_kana:        data.name_kana,
+    birth_date:       data.birth_date,
+    gender:           data.gender,
+    residence:        data.residence,
+    phone:            data.phone,
+    memo:             data.memo,
+    uses_power_rehab: data.uses_power_rehab,
+    ticket_count:     data.ticket_count,
+    created_at:       nowStr(),
   };
   members.push(newMember);
   saveMembers(members);
@@ -110,7 +118,36 @@ export async function deleteMember(id: number): Promise<void> {
   saveHistory(history);
 }
 
-/** チェックイン（回数券を1枚消費して履歴に記録） */
+/**
+ * 都度利用チェックイン（料金を記録）
+ * @param memberId 利用者ID
+ * @param fee      利用料金（円）
+ * @param note     備考
+ */
+export async function checkInDrop(
+  memberId: number,
+  fee: number,
+  note = ""
+): Promise<void> {
+  const members = loadMembers();
+  const idx = members.findIndex((m) => m.id === memberId);
+  if (idx === -1) throw new Error(`利用者ID ${memberId} が見つかりません`);
+  // 都度利用は回数券を消費しない
+  saveMembers(members);
+
+  const history = loadHistory();
+  history.push({
+    id:          historyIdSeq++,
+    member_id:   memberId,
+    used_at:     nowStr(),
+    fee,
+    ticket_used: 0,
+    note,
+  });
+  saveHistory(history);
+}
+
+/** 回数券チェックイン（将来の回数券機能用） */
 export async function checkIn(memberId: number, note = ""): Promise<void> {
   const members = loadMembers();
   const idx = members.findIndex((m) => m.id === memberId);
@@ -123,9 +160,10 @@ export async function checkIn(memberId: number, note = ""): Promise<void> {
 
   const history = loadHistory();
   history.push({
-    id: historyIdSeq++,
-    member_id: memberId,
-    used_at: nowStr(),
+    id:          historyIdSeq++,
+    member_id:   memberId,
+    used_at:     nowStr(),
+    fee:         0,
     ticket_used: 1,
     note,
   });
@@ -133,10 +171,7 @@ export async function checkIn(memberId: number, note = ""): Promise<void> {
 }
 
 /** 回数券を追加 */
-export async function addTickets(
-  memberId: number,
-  count: number
-): Promise<void> {
+export async function addTickets(memberId: number, count: number): Promise<void> {
   const members = loadMembers();
   const idx = members.findIndex((m) => m.id === memberId);
   if (idx === -1) throw new Error(`利用者ID ${memberId} が見つかりません`);
@@ -145,12 +180,9 @@ export async function addTickets(
 }
 
 /** 利用履歴を取得（直近20件） */
-export async function getUsageHistory(
-  memberId: number
-): Promise<UsageHistory[]> {
-  const history = loadHistory()
+export async function getUsageHistory(memberId: number): Promise<UsageHistory[]> {
+  return loadHistory()
     .filter((h) => h.member_id === memberId)
     .sort((a, b) => b.used_at.localeCompare(a.used_at))
     .slice(0, 20);
-  return history;
 }

@@ -4,8 +4,8 @@
 
 import React, { useState, useEffect } from "react";
 import type { Member, UsageHistory, Screen } from "../types";
-import { GENDER_LABELS } from "../types";
-import { getMemberById, getUsageHistory, checkIn, addTickets, deleteMember } from "../db";
+import { GENDER_LABELS, RESIDENCE_LABELS, calcAge } from "../types";
+import { getMemberById, getUsageHistory, addTickets, deleteMember } from "../db";
 
 interface MemberDetailPageProps {
   memberId: number;
@@ -16,7 +16,6 @@ const MemberDetailPage: React.FC<MemberDetailPageProps> = ({ memberId, onNavigat
   const [member, setMember] = useState<Member | null>(null);
   const [history, setHistory] = useState<UsageHistory[]>([]);
   const [isLoading, setIsLoading] = useState(true);
-  const [isCheckingIn, setIsCheckingIn] = useState(false);
   const [showDeleteConfirm, setShowDeleteConfirm] = useState(false);
   const [showAddTicket, setShowAddTicket] = useState(false);
   const [addTicketCount, setAddTicketCount] = useState(10);
@@ -40,17 +39,6 @@ const MemberDetailPage: React.FC<MemberDetailPageProps> = ({ memberId, onNavigat
     setTimeout(() => setMessage(null), 3000);
   };
 
-  const handleCheckIn = async () => {
-    if (!member || member.ticket_count <= 0) { showMsg("error", "回数券の残枚数がありません"); return; }
-    setIsCheckingIn(true);
-    try {
-      await checkIn(memberId);
-      await loadData();
-      showMsg("success", "チェックインしました！回数券を1枚消費しました");
-    } catch { showMsg("error", "チェックインに失敗しました"); }
-    finally { setIsCheckingIn(false); }
-  };
-
   const handleAddTickets = async () => {
     try {
       await addTickets(memberId, addTicketCount);
@@ -67,13 +55,20 @@ const MemberDetailPage: React.FC<MemberDetailPageProps> = ({ memberId, onNavigat
     } catch { showMsg("error", "削除に失敗しました"); setShowDeleteConfirm(false); }
   };
 
-  if (isLoading) return <div className="flex items-center justify-center h-full"><p className="text-xl text-gray-500">読み込み中...</p></div>;
+  if (isLoading) return (
+    <div className="flex items-center justify-center h-full">
+      <p className="text-xl text-gray-500">読み込み中...</p>
+    </div>
+  );
+
   if (!member) return (
     <div className="flex flex-col items-center justify-center h-full gap-4">
       <p className="text-xl text-gray-500">利用者が見つかりません</p>
       <button type="button" onClick={() => onNavigate("member-search")} className="btn-senior-outline">一覧に戻る</button>
     </div>
   );
+
+  const age = calcAge(member.birth_date);
 
   return (
     <div className="flex flex-col h-full overflow-y-auto">
@@ -96,32 +91,42 @@ const MemberDetailPage: React.FC<MemberDetailPageProps> = ({ memberId, onNavigat
               <h2 className="text-2xl font-bold text-gray-800">{member.name}</h2>
               <p className="text-base text-gray-500">{member.name_kana}</p>
               <div className="flex flex-wrap gap-2 mt-2">
-                {[`${member.age}歳`, GENDER_LABELS[member.gender], `📍 ${member.city}`, member.phone ? `📞 ${member.phone}` : ""].filter(Boolean).map((t, i) => (
+                {[
+                  `${age}歳`,
+                  GENDER_LABELS[member.gender],
+                  RESIDENCE_LABELS[member.residence],
+                  member.uses_power_rehab ? "💪 パワリハあり" : "",
+                  member.phone ? `📞 ${member.phone}` : "",
+                ].filter(Boolean).map((t, i) => (
                   <span key={i} className="bg-gray-100 text-gray-600 px-3 py-1 rounded-full text-sm">{t}</span>
                 ))}
               </div>
-              {member.memo && <p className="mt-2 text-sm text-gray-600 bg-yellow-50 px-3 py-2 rounded-lg border border-yellow-200">📋 {member.memo}</p>}
+              {member.memo && (
+                <p className="mt-2 text-sm text-gray-600 bg-yellow-50 px-3 py-2 rounded-lg border border-yellow-200">
+                  📋 {member.memo}
+                </p>
+              )}
             </div>
           </div>
 
-          {/* 回数券残枚数 */}
-          <div className={`mt-4 p-4 rounded-xl text-center ${member.ticket_count > 0 ? "bg-green-50 border-2 border-green-300" : "bg-red-50 border-2 border-red-300"}`}>
-            <p className="text-sm text-gray-600 mb-1">回数券 残り枚数</p>
-            <p className={`text-5xl font-bold ${member.ticket_count > 0 ? "text-green-700" : "text-red-600"}`}>
-              {member.ticket_count}<span className="text-xl font-normal ml-1">枚</span>
-            </p>
-            {member.ticket_count === 0 && <p className="text-red-600 font-bold mt-1 text-sm">回数券がありません。購入をご案内ください。</p>}
+          {/* 生年月日 */}
+          <div className="mt-3 text-sm text-gray-500 bg-gray-50 rounded-lg px-4 py-2">
+            生年月日：{member.birth_date}（{age}歳）
           </div>
+
+          {/* 回数券残枚数（将来の回数券機能用） */}
+          {member.ticket_count > 0 && (
+            <div className="mt-4 p-4 rounded-xl text-center bg-green-50 border-2 border-green-300">
+              <p className="text-sm text-gray-600 mb-1">回数券 残り枚数</p>
+              <p className="text-5xl font-bold text-green-700">
+                {member.ticket_count}<span className="text-xl font-normal ml-1">枚</span>
+              </p>
+            </div>
+          )}
         </div>
 
         {/* アクションボタン */}
         <div className="grid grid-cols-2 gap-3">
-          <button type="button" onClick={handleCheckIn} disabled={isCheckingIn || member.ticket_count <= 0}
-            className={`btn-senior text-white rounded-xl p-5 flex flex-col items-center gap-2 ${member.ticket_count > 0 ? "bg-orange-500 hover:bg-orange-600" : "bg-gray-300 cursor-not-allowed"}`}>
-            <span className="text-3xl">✅</span>
-            <span className="text-lg font-bold">{isCheckingIn ? "処理中..." : "チェックイン"}</span>
-            <span className="text-xs opacity-80">回数券を1枚消費</span>
-          </button>
           <button type="button" onClick={() => setShowAddTicket(true)}
             className="btn-senior bg-blue-600 hover:bg-blue-700 text-white rounded-xl p-5 flex flex-col items-center gap-2">
             <span className="text-3xl">🎫</span>
@@ -133,8 +138,14 @@ const MemberDetailPage: React.FC<MemberDetailPageProps> = ({ memberId, onNavigat
             <span className="text-3xl">✏️</span>
             <span className="text-lg font-bold">情報を編集</span>
           </button>
+          <button type="button" onClick={() => onNavigate("usage-checkin")}
+            className="btn-senior bg-orange-500 hover:bg-orange-600 text-white rounded-xl p-5 flex flex-col items-center gap-2 col-span-2">
+            <span className="text-3xl">✅</span>
+            <span className="text-lg font-bold">チェックインへ</span>
+            <span className="text-xs opacity-80">都度利用受付</span>
+          </button>
           <button type="button" onClick={() => setShowDeleteConfirm(true)}
-            className="btn-senior bg-red-600 hover:bg-red-700 text-white rounded-xl p-5 flex flex-col items-center gap-2">
+            className="btn-senior bg-red-600 hover:bg-red-700 text-white rounded-xl p-5 flex flex-col items-center gap-2 col-span-2">
             <span className="text-3xl">🗑️</span>
             <span className="text-lg font-bold">削除する</span>
           </button>
@@ -154,7 +165,12 @@ const MemberDetailPage: React.FC<MemberDetailPageProps> = ({ memberId, onNavigat
                     <p className="text-base font-medium text-gray-700">{h.used_at}</p>
                     {h.note && <p className="text-sm text-gray-500">{h.note}</p>}
                   </div>
-                  <span className="text-sm text-gray-500">-{h.ticket_used}枚</span>
+                  {h.fee > 0 && (
+                    <span className="text-sm font-bold text-orange-600">¥{h.fee.toLocaleString()}</span>
+                  )}
+                  {h.ticket_used > 0 && (
+                    <span className="text-sm text-gray-500">-{h.ticket_used}枚</span>
+                  )}
                 </li>
               ))}
             </ul>

@@ -5,7 +5,7 @@
 
 import React, { useState, useCallback, useEffect } from "react";
 import type { Member, Screen } from "../types";
-import { GENDER_LABELS } from "../types";
+import { GENDER_LABELS, RESIDENCE_LABELS, calcAge } from "../types";
 import { searchMembers, getAllMembers } from "../db";
 import { useKeyboardFocus } from "../hooks/useKeyboard";
 
@@ -125,7 +125,7 @@ const MemberSearchPage: React.FC<MemberSearchPageProps> = ({ onNavigate }) => {
                           {member.name_kana}
                         </p>
                         <p className="text-sm text-gray-400">
-                          {member.age}歳 ・ {GENDER_LABELS[member.gender]} ・ {member.city}
+                          {calcAge(member.birth_date)}歳 ・ {GENDER_LABELS[member.gender]} ・ {RESIDENCE_LABELS[member.residence]}
                         </p>
                       </div>
 
