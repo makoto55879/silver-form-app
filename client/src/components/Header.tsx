@@ -18,6 +18,13 @@ const SCREEN_TITLES: Record<Screen, string> = {
   "member-edit": "利用者情報を編集",
   "usage-checkin": "チェックイン",
   "ticket-issue": "回数券発行",
+  // 管理者画面
+  "admin-menu": "管理者メニュー",
+  "monthly-report": "月次報告書生成",
+  "ticket-manage": "回数券管理表",
+  "ticket-print": "回数券印刷",
+  "usb-export": "USB出力",
+  "usb-import": "USB取込",
 };
 
 const Header: React.FC<HeaderProps> = ({ currentScreen, onNavigate }) => {

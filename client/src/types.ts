@@ -216,4 +216,79 @@ export type Screen =
   | "member-register"
   | "member-edit"
   | "usage-checkin"
-  | "ticket-issue";
+  | "ticket-issue"
+  // 管理者画面
+  | "admin-menu"
+  | "monthly-report"
+  | "ticket-manage"
+  | "ticket-print"
+  | "usb-export"
+  | "usb-import";
+
+// ========================================
+// 回数券データ
+// ========================================
+
+export type TicketStatus = "available" | "issued" | "pending" | "reviewing";
+
+export const TICKET_STATUS_LABELS: Record<TicketStatus, string> = {
+  available: "払い出し可能",
+  issued:    "住民保持中",
+  pending:   "回収済み",
+  reviewing: "承認待ち",
+};
+
+export interface Ticket {
+  barcode_id: string;
+  serial_no: number;
+  member_id: number | null;
+  member_name: string | null;
+  fee_unit: 100 | 200 | 300;
+  status: TicketStatus;
+  issued_at: string | null;
+  used_at: string | null;
+  reviewed_at: string | null;
+  created_at: string;
+}
+
+// 日別集計（報告書①用）
+export interface DailySummary {
+  day: number;
+  weekday: string;
+  totalVisitors: number;
+  freeVisitors: number;
+  inSeniorDrop: number;
+  inJuniorDrop: number;
+  inSeniorTicket: number;
+  inJuniorTicket: number;
+  outSeniorDrop: number;
+  outJuniorDrop: number;
+  outSeniorTicket: number;
+  outJuniorTicket: number;
+  totalFee: number;
+}
+
+// USB出力ファイル型
+export interface UsbExportTicket {
+  barcode_id: string;
+  serial_no: number;
+  member_name: string;
+  fee_unit: 100 | 200 | 300;
+  used_at: string;
+}
+
+export interface UsbExportFile {
+  format_version: "1.0";
+  exported_at: string;
+  target_month: string;
+  source_app: "shakyou";
+  tickets: UsbExportTicket[];
+}
+
+export interface UsbApprovedFile {
+  format_version: "1.0";
+  exported_at: string;
+  target_month: string;
+  source_app: "kenkou_fukushi";
+  approved_barcode_ids: string[];
+}
