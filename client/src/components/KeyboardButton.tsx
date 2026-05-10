@@ -50,7 +50,7 @@ const KeyboardButton: React.FC = () => {
   }[feedback];
 
   return (
-    <div className="fixed bottom-6 right-6 z-50 flex flex-col items-end gap-2">
+    <div className="fixed bottom-6 right-6 z-50 flex flex-col items-end gap-2 print:hidden">
       {/* ツールチップ（Webプレビュー時） */}
       {tooltip && (
         <div className="bg-gray-800 text-white text-sm rounded-xl px-4 py-3 max-w-[260px] shadow-xl text-right leading-relaxed">

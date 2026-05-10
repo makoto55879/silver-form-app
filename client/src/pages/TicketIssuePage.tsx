@@ -28,7 +28,7 @@ const TicketIssuePage: React.FC<TicketIssuePageProps> = ({ onNavigate }) => {
   const [selectedMember, setSelectedMember] = useState<Member | null>(null);
   const [ticketType, setTicketType] = useState<TicketType>("bulk_11");
   const [isProcessing, setIsProcessing] = useState(false);
-  const [issuedResult, setIssuedResult] = useState<{ count: number; totalFee: number } | null>(null);
+  const [issuedResult, setIssuedResult] = useState<{ count: number; totalFee: number; barcodeIds: string[] } | null>(null);
   const { handleFocus } = useKeyboardFocus();
 
   useEffect(() => { loadAll(); }, []);
@@ -61,8 +61,9 @@ const TicketIssuePage: React.FC<TicketIssuePageProps> = ({ onNavigate }) => {
         { age, residence: selectedMember.residence, uses_power_rehab: selectedMember.uses_power_rehab },
         ticketType
       );
-      await issueTicket(selectedMember.id, result.count, result.totalFee);
-      setIssuedResult({ count: result.count, totalFee: result.totalFee });
+      const feeUnit = (result.unitFee || 100) as 100 | 200 | 300;
+      const issued = await issueTicket(selectedMember.id, result.count, result.totalFee, feeUnit);
+      setIssuedResult({ count: result.count, totalFee: result.totalFee, barcodeIds: issued.barcodeIds });
       setStep("done");
     } catch (e) {
       alert("回数券の発行に失敗しました: " + String(e));
@@ -92,7 +93,7 @@ const TicketIssuePage: React.FC<TicketIssuePageProps> = ({ onNavigate }) => {
           <div className="bg-white rounded-2xl shadow-lg p-6 mb-6 border-2 border-blue-200">
             <p className="text-2xl font-bold text-gray-800 mb-1">{selectedMember.name} さん</p>
             <p className="text-gray-500 mb-4">{selectedMember.name_kana}</p>
-            <div className="grid grid-cols-2 gap-3">
+            <div className="grid grid-cols-2 gap-3 mb-4">
               <div className="bg-blue-50 rounded-xl p-4">
                 <p className="text-sm text-gray-500">発行枚数</p>
                 <p className="text-4xl font-black text-blue-700 mt-1">
@@ -108,6 +109,17 @@ const TicketIssuePage: React.FC<TicketIssuePageProps> = ({ onNavigate }) => {
                     ¥{issuedResult.totalFee.toLocaleString()}
                   </p>
                 )}
+              </div>
+            </div>
+            {/* バーコードID一覧（BUG-12修正） */}
+            <div className="bg-gray-50 rounded-xl p-4 text-left">
+              <p className="text-xs text-gray-500 mb-2">発行バーコードID（回数券に印刷されます）</p>
+              <div className="flex flex-wrap gap-2">
+                {issuedResult.barcodeIds.map((id) => (
+                  <span key={id} className="font-mono text-sm font-bold bg-white border border-gray-300 rounded px-2 py-1 text-gray-800">
+                    {id}
+                  </span>
+                ))}
               </div>
             </div>
           </div>

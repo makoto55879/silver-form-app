@@ -180,22 +180,49 @@ export async function addTickets(memberId: number, count: number): Promise<void>
 }
 
 /**
- * 回数券を発行する（枚数追加・料金記録）
+ * 回数券を発行する（枚数追加・料金記録・回数券テーブル登録）
  * @param memberId  利用者ID
  * @param count     発行枚数
  * @param totalFee  合計金額（円）
+ * @param feeUnit   1枚あたりの料金単位（デフォルト100円）
+ * @returns 発行したバーコードID一覧
  */
 export async function issueTicket(
   memberId: number,
   count: number,
-  totalFee: number
-): Promise<void> {
+  totalFee: number,
+  feeUnit: 100 | 200 | 300 = 100
+): Promise<{ barcodeIds: string[] }> {
   const members = loadMembers();
   const idx = members.findIndex((m) => m.id === memberId);
   if (idx === -1) throw new Error(`利用者ID ${memberId} が見つかりません`);
+  const memberName = members[idx].name;
   // 回数券枚数を加算
   members[idx].ticket_count += count;
   saveMembers(members);
+
+  // 回数券テーブルに登録（issued ステータスで発行）
+  const tickets = loadTickets();
+  const existingIds = new Set(tickets.map((t) => t.barcode_id));
+  const newBarcodeIds: string[] = [];
+  for (let i = 0; i < count; i++) {
+    const barcodeId = generateBarcodeId(existingIds);
+    existingIds.add(barcodeId);
+    newBarcodeIds.push(barcodeId);
+    tickets.push({
+      barcode_id:  barcodeId,
+      serial_no:   ticketSerialSeq++,
+      member_id:   memberId,
+      member_name: memberName,
+      fee_unit:    feeUnit,
+      status:      "issued",
+      issued_at:   nowStr(),
+      used_at:     null,
+      reviewed_at: null,
+      created_at:  nowStr(),
+    });
+  }
+  saveTickets(tickets);
 
   // 発行記録を履歴に保存（購入の記録としてfeeを記録、ticket_usedは負値で発行枚数を表現）
   const history = loadHistory();
@@ -205,9 +232,10 @@ export async function issueTicket(
     used_at:     nowStr(),
     fee:         totalFee,
     ticket_used: -count, // 負値で「発行」を表現（正値は「消費」）
-    note:        `回数券発行 ${count}枚`,
+    note:        `回数券発行 ${count}枚（バーコード: ${newBarcodeIds.join(', ')}）`,
   });
   saveHistory(history);
+  return { barcodeIds: newBarcodeIds };
 }
 
 /** 利用履歴を取得（直近20件） */
