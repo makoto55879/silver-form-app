@@ -185,3 +185,53 @@
     }
   }
 }
+
+/* ========================================
+   印刷スタイル（@media print）
+   月次報告書・回数券バーコードの印刷時に
+   ヘッダー・ナビ・操作ボタンを非表示にする
+   ======================================== */
+@media print {
+  /* ヘッダー・フローティングボタン・操作UIを非表示 */
+  header,
+  nav,
+  .print\:hidden,
+  [data-print="hidden"] {
+    display: none !important;
+  }
+
+  /* ページ全体をA4サイズに最適化 */
+  body {
+    background: white !important;
+    color: black !important;
+    font-size: 10pt;
+  }
+
+  /* メインコンテンツを全幅で表示 */
+  main {
+    overflow: visible !important;
+    height: auto !important;
+  }
+
+  /* カードのシャドウを除去 */
+  .card-senior,
+  [class*="shadow"] {
+    box-shadow: none !important;
+    border: 1px solid #ccc !important;
+  }
+
+  /* テーブルの改ページ制御 */
+  table {
+    page-break-inside: avoid;
+  }
+
+  tr {
+    page-break-inside: avoid;
+  }
+
+  /* ページ余白 */
+  @page {
+    margin: 15mm;
+    size: A4 portrait;
+  }
+}

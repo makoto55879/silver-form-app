@@ -317,6 +317,55 @@ export async function updateTicketStatus(
   saveTickets(tickets);
 }
 
+/**
+ * バーコードスキャンでチェックインする
+ * issued（住民保持中）→ pending（回収済み）に遷移
+ * @returns チェックインした回数券情報
+ * @throws バーコードが未登録・チェックイン不可ステータスの場合
+ */
+export async function checkInByBarcode(
+  barcodeId: string,
+  memberId: number,
+  memberName: string
+): Promise<Ticket> {
+  const tickets = loadTickets();
+  const idx = tickets.findIndex((t) => t.barcode_id === barcodeId);
+  if (idx === -1) throw new Error(`バーコード「${barcodeId}」は登録されていません`);
+  const ticket = tickets[idx];
+  if (ticket.status !== "issued") {
+    const statusLabel: Record<string, string> = {
+      available: "払い出し可能（未払い出し）",
+      pending:   "回収済み（使用済み）",
+      reviewing: "承認待ち（処理中）",
+    };
+    throw new Error(`この回数券は使用できません（現在のステータス：${statusLabel[ticket.status] ?? ticket.status}）`);
+  }
+  // issued → pending に遷移（チェックイン＝回収）
+  tickets[idx].status = "pending";
+  tickets[idx].member_id = memberId;
+  tickets[idx].member_name = memberName;
+  tickets[idx].used_at = nowStr();
+  saveTickets(tickets);
+  // 利用履歴に記録
+  const members = loadMembers();
+  const memberIdx = members.findIndex((m) => m.id === memberId);
+  if (memberIdx !== -1) {
+    members[memberIdx].ticket_count = Math.max(0, members[memberIdx].ticket_count - 1);
+    saveMembers(members);
+  }
+  const history = loadHistory();
+  history.push({
+    id:          historyIdSeq++,
+    member_id:   memberId,
+    used_at:     nowStr(),
+    fee:         0,
+    ticket_used: 1,
+    note:        `回数券チェックイン（バーコード: ${barcodeId}）`,
+  });
+  saveHistory(history);
+  return tickets[idx];
+}
+
 /** 複数回数券のステータスを一括更新 */
 export async function updateTicketStatusBatch(
   barcodeIds: string[],

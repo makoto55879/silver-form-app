@@ -269,8 +269,8 @@ const MonthlyReportPage: React.FC<MonthlyReportPageProps> = ({ onNavigate }) => 
     <div className="flex flex-col h-full overflow-y-auto bg-gray-50">
       <div className="max-w-3xl mx-auto w-full px-4 py-6 flex flex-col gap-5">
 
-        {/* ステップインジケーター */}
-        <div className="flex items-center gap-2 bg-orange-50 border border-orange-200 rounded-xl px-4 py-3">
+        {/* ステップインジケーター（印刷時非表示） */}
+        <div className="flex items-center gap-2 bg-orange-50 border border-orange-200 rounded-xl px-4 py-3 print:hidden">
           <span className="text-orange-600 text-xl">📊</span>
           <div>
             <p className="text-orange-700 font-bold text-base">ステップ 1：月次報告書の確認・印刷</p>
@@ -278,8 +278,8 @@ const MonthlyReportPage: React.FC<MonthlyReportPageProps> = ({ onNavigate }) => 
           </div>
         </div>
 
-        {/* 対象月選択 */}
-        <div className="card-senior">
+        {/* 対象月選択（印刷時非表示） */}
+        <div className="card-senior print:hidden">
           <h2 className="section-title">対象月を選択</h2>
           <select
             value={selectedMonth}
@@ -292,7 +292,14 @@ const MonthlyReportPage: React.FC<MonthlyReportPageProps> = ({ onNavigate }) => 
           </select>
         </div>
 
-        {/* 集計プレビュー */}
+        {/* 集計プレビュー（印刷時はタイトルを大きく表示） */}
+        {/* 印刷用ヘッダー */}
+        <div className="hidden print:block text-center mb-4">
+          <h1 className="text-2xl font-bold text-gray-800">月次報告書</h1>
+          <p className="text-lg text-gray-600 mt-1">{selectedLabel}分</p>
+          <p className="text-sm text-gray-400 mt-1">出力日時：{new Date().toLocaleDateString("ja-JP")}</p>
+          <hr className="mt-3 border-gray-300" />
+        </div>
         {loading ? (
           <div className="card-senior text-center py-8 text-gray-400 text-lg">
             集計中...
@@ -327,8 +334,8 @@ const MonthlyReportPage: React.FC<MonthlyReportPageProps> = ({ onNavigate }) => 
           </div>
         )}
 
-        {/* 報告書の出力 */}
-        <div className="card-senior">
+        {/* 報告書の出力（印刷時非表示） */}
+        <div className="card-senior print:hidden">
           <h2 className="section-title">報告書の出力</h2>
           <div className="flex flex-col gap-3">
             <button
@@ -410,8 +417,8 @@ const MonthlyReportPage: React.FC<MonthlyReportPageProps> = ({ onNavigate }) => 
           </div>
         )}
 
-        {/* 次のステップへ */}
-        <div className="card-senior border-2 border-orange-300 bg-orange-50">
+        {/* 次のステップへ（印刷時非表示） */}
+        <div className="card-senior border-2 border-orange-300 bg-orange-50 print:hidden">
           <h2 className="section-title text-orange-700">次のステップ：回収回数券のUSB出力</h2>
           <p className="text-base text-orange-600 mb-4">
             報告書の確認・印刷が完了したら、回収した回数券データをUSBに出力します。

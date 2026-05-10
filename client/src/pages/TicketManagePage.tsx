@@ -59,14 +59,31 @@ const TicketManagePage: React.FC<TicketManagePageProps> = ({ onNavigate }) => {
 
     const ticket = await getTicketByBarcode(id);
     if (!ticket) {
-      setScanResult({ ticket: null as any, msg: `「${id}」は登録されていません`, type: "error" });
+      setScanResult({ ticket: null as any, msg: `バーコード「${id}」は登録されていません`, type: "error" });
       return;
     }
-    setScanResult({
-      ticket,
-      msg: `バーコード「${id}」を見つけました`,
-      type: "ok",
-    });
+    // ステータスに応じたメッセージとタイプを設定
+    let msg = "";
+    let type: "ok" | "warn" | "error" = "ok";
+    switch (ticket.status) {
+      case "issued":
+        msg = `✅ バーコード「${id}」は有効です（住民保持中）`;
+        type = "ok";
+        break;
+      case "available":
+        msg = `⚠️ バーコード「${id}」は未払い出し状態です（チェックイン不可）`;
+        type = "warn";
+        break;
+      case "pending":
+        msg = `⚠️ バーコード「${id}」は回収済みです（使用済み）`;
+        type = "warn";
+        break;
+      case "reviewing":
+        msg = `⚠️ バーコード「${id}」は承認待ち中です（処理中）`;
+        type = "warn";
+        break;
+    }
+    setScanResult({ ticket, msg, type });
     // 該当チケットが見えるようにフィルターをリセット
     setFilterStatus("all");
     setFilterFee("all");
