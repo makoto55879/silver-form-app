@@ -22,13 +22,15 @@ import MemberFormPage from "./MemberFormPage";
 type TabMode = "name" | "scan";
 
 type Step =
-  | "search"          // 利用者を検索（名前タブ）
-  | "fee-confirm"     // 料金確認・チェックイン実行
-  | "done"            // 完了
-  | "new-register"    // 新規登録フォーム（名簿なし）
-  | "scan-input"      // バーコード入力（スキャンタブ）
-  | "scan-confirm"    // スキャン照合結果確認
-  | "scan-done";      // スキャンチェックイン完了
+  | "search"              // 利用者を検索（名前タブ）
+  | "fee-confirm"         // 料金確認・チェックイン実行
+  | "done"                // 完了
+  | "new-register"        // 新規登録フォーム（名簿なし）
+  | "ticket-scan"         // 名前検索タブ：回数券バーコード照合入力
+  | "ticket-scan-confirm" // 名前検索タブ：回数券照合確認
+  | "scan-input"          // バーコード入力（スキャンタブ）
+  | "scan-confirm"        // スキャン照合結果確認
+  | "scan-done";          // スキャンチェックイン完了
 
 interface CheckInPageProps {
   onNavigate: (screen: Screen, memberId?: number) => void;
@@ -51,6 +53,11 @@ const CheckInPage: React.FC<CheckInPageProps> = ({ onNavigate }) => {
   const [scanError, setScanError] = useState("");
   const [scanDoneTicket, setScanDoneTicket] = useState<Ticket | null>(null);
   const barcodeRef = useRef<HTMLInputElement>(null);
+  // 名前検索タブ：回数券照合用
+  const [ticketBarcodeInput, setTicketBarcodeInput] = useState("");
+  const [ticketScanError, setTicketScanError] = useState("");
+  const [ticketScanned, setTicketScanned] = useState<Ticket | null>(null);
+  const ticketBarcodeRef = useRef<HTMLInputElement>(null);
 
   const { handleFocus } = useKeyboardFocus();
 
@@ -104,12 +111,55 @@ const CheckInPage: React.FC<CheckInPageProps> = ({ onNavigate }) => {
     }
   };
 
-  // 回数券利用チェックイン（名前検索タブから）
-  const handleCheckInTicket = async () => {
+  // 回数券利用ボタン押下→バーコード照合画面へ遷移
+  const handleCheckInTicket = () => {
+    setTicketBarcodeInput("");
+    setTicketScanError("");
+    setTicketScanned(null);
+    setStep("ticket-scan");
+    setTimeout(() => ticketBarcodeRef.current?.focus(), 100);
+  };
+
+  // 名前検索タブ：回数券バーコード照合
+  const handleTicketScan = async (barcode?: string) => {
     if (!selectedMember) return;
+    const id = (barcode ?? ticketBarcodeInput).trim().toUpperCase();
+    if (!id) return;
+    setTicketScanError("");
     setIsProcessing(true);
     try {
-      await checkIn(selectedMember.id, "回数券利用");
+      const ticket = await getTicketByBarcode(id);
+      if (!ticket) {
+        setTicketScanError(`バーコード「${id}」は登録されていません`);
+        return;
+      }
+      if (ticket.status !== "issued") {
+        const statusLabel: Record<string, string> = {
+          available: "払い出し可能（未払い出し）",
+          pending:   "回収済み（使用済み）",
+          reviewing: "承認待ち（処理中）",
+        };
+        setTicketScanError(`この回数券は使用できません（現在のステータス：${statusLabel[ticket.status] ?? ticket.status}）`);
+        return;
+      }
+      // 回数券の所持者と選択利用者の照合
+      if (ticket.member_id !== null && ticket.member_id !== undefined && ticket.member_id !== selectedMember.id) {
+        setTicketScanError(`この回数券は別の方のものです（登録名：${ticket.member_name ?? "不明"}）。別の回数券をご確認ください。`);
+        return;
+      }
+      setTicketScanned(ticket);
+      setStep("ticket-scan-confirm");
+    } finally {
+      setIsProcessing(false);
+    }
+  };
+
+  // 名前検索タブ：回数券照合後のチェックイン実行
+  const handleTicketScanCheckIn = async () => {
+    if (!selectedMember || !ticketScanned) return;
+    setIsProcessing(true);
+    try {
+      await checkInByBarcode(ticketScanned.barcode_id, selectedMember.id, selectedMember.name);
       setCompletedFee(0);
       setCompletedType("ticket");
       setStep("done");
@@ -129,6 +179,9 @@ const CheckInPage: React.FC<CheckInPageProps> = ({ onNavigate }) => {
     setScannedTicket(null);
     setScanError("");
     setScanDoneTicket(null);
+    setTicketBarcodeInput("");
+    setTicketScanError("");
+    setTicketScanned(null);
     loadAll();
   };
 
@@ -260,6 +313,123 @@ const CheckInPage: React.FC<CheckInPageProps> = ({ onNavigate }) => {
           </p>
           <button type="button" onClick={handleReset} className="btn-senior-primary w-full text-2xl py-5">
             次の方の受付へ
+          </button>
+        </div>
+      </div>
+    );
+  }
+
+  // ===== 名前検索タブ：回数券バーコード照合入力画面 =====
+  if (step === "ticket-scan" && selectedMember) {
+    return (
+      <div className="flex flex-col h-full">
+        {/* ヘッダー */}
+        <div className="bg-white border-b border-gray-200 px-4 py-3 shadow-sm flex-shrink-0">
+          <div className="max-w-2xl mx-auto flex items-center gap-3">
+            <button type="button" onClick={() => setStep("fee-confirm")} className="text-gray-500 hover:text-gray-700 text-2xl">←</button>
+            <div>
+              <p className="text-sm text-gray-500">回数券照合</p>
+              <p className="text-xl font-bold text-gray-800">{selectedMember.name} さん</p>
+            </div>
+          </div>
+        </div>
+        {/* スキャン入力 */}
+        <div className="flex-1 flex flex-col items-center justify-center px-6 py-8 bg-gradient-to-b from-purple-50 to-white">
+          <div className="max-w-md w-full">
+            <div className="text-center mb-8">
+              <div className="text-7xl mb-4">🎫</div>
+              <h2 className="text-2xl font-black text-purple-700 mb-2">回数券のバーコードをスキャン</h2>
+              <p className="text-gray-500">{selectedMember.name} さんの回数券をスキャナーで読み取るか、IDを入力してください</p>
+            </div>
+            <div className="bg-white rounded-2xl shadow-md p-6 border border-purple-100">
+              <label className="block text-sm font-bold text-gray-700 mb-2">バーコードID</label>
+              <div className="flex gap-2">
+                <input
+                  ref={ticketBarcodeRef}
+                  type="text"
+                  value={ticketBarcodeInput}
+                  onChange={(e) => { setTicketBarcodeInput(e.target.value.toUpperCase()); setTicketScanError(""); }}
+                  onKeyDown={(e) => { if (e.key === "Enter") handleTicketScan(); }}
+                  onFocus={handleFocus}
+                  placeholder="スキャンまたは手入力..."
+                  className="flex-1 text-xl px-4 py-3 border-2 border-purple-300 rounded-xl
+                             focus:border-purple-500 focus:outline-none focus:ring-3 focus:ring-purple-100
+                             font-mono uppercase"
+                  autoFocus
+                />
+                <button
+                  type="button"
+                  onClick={() => handleTicketScan()}
+                  disabled={isProcessing || !ticketBarcodeInput.trim()}
+                  className="px-5 py-3 bg-purple-600 text-white rounded-xl font-bold text-lg
+                             hover:bg-purple-700 disabled:opacity-50 transition-colors"
+                >
+                  照合
+                </button>
+              </div>
+              <p className="text-xs text-gray-400 mt-2">※ スキャナーはEnterキーで自動送信されます</p>
+              {ticketScanError && (
+                <div className="mt-4 bg-red-50 border border-red-200 rounded-xl p-3 text-red-700 font-bold text-sm">
+                  ✗ {ticketScanError}
+                </div>
+              )}
+            </div>
+            <button
+              type="button"
+              onClick={() => setStep("fee-confirm")}
+              className="btn-senior-outline w-full mt-4"
+            >
+              ← 料金確認に戻る
+            </button>
+          </div>
+        </div>
+      </div>
+    );
+  }
+
+  // ===== 名前検索タブ：回数券照合確認画面 =====
+  if (step === "ticket-scan-confirm" && selectedMember && ticketScanned) {
+    return (
+      <div className="flex flex-col items-center justify-center h-full bg-gradient-to-b from-purple-50 to-white px-6">
+        <div className="max-w-md w-full">
+          <div className="bg-white rounded-2xl shadow-lg p-6 mb-6 border-2 border-purple-200">
+            <h2 className="text-xl font-bold text-purple-700 mb-4 pb-2 border-b border-purple-100">
+              🎫 回数券確認
+            </h2>
+            <div className="space-y-3">
+              <div className="bg-blue-50 rounded-xl p-4">
+                <p className="text-sm text-gray-500">利用者</p>
+                <p className="text-xl font-bold text-blue-800">{selectedMember.name} さん</p>
+                <p className="text-sm text-gray-500">{selectedMember.name_kana}</p>
+              </div>
+              <div className="bg-gray-50 rounded-xl p-4">
+                <p className="text-sm text-gray-500">バーコードID</p>
+                <p className="font-mono text-xl font-bold text-gray-800">{ticketScanned.barcode_id}</p>
+              </div>
+              <div className="bg-purple-50 rounded-xl p-4 text-center">
+                <p className="text-sm text-gray-500">回数券金額</p>
+                <p className="text-4xl font-black text-purple-700">¥{ticketScanned.fee_unit.toLocaleString()}</p>
+              </div>
+              <div className="bg-green-50 rounded-xl p-3 text-center">
+                <p className="text-green-700 font-bold">✅ 有効な回数券です</p>
+              </div>
+            </div>
+          </div>
+          <button
+            type="button"
+            onClick={handleTicketScanCheckIn}
+            disabled={isProcessing}
+            className="btn-senior-primary w-full text-2xl py-5 mb-3"
+            style={{ backgroundColor: "#7c3aed" }}
+          >
+            {isProcessing ? "処理中..." : "🎫 回数券を使用してチェックイン"}
+          </button>
+          <button
+            type="button"
+            onClick={() => { setStep("ticket-scan"); setTicketScanned(null); setTicketBarcodeInput(""); }}
+            className="btn-senior-outline w-full"
+          >
+            ← スキャンに戻る
           </button>
         </div>
       </div>
