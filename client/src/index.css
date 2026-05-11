@@ -238,7 +238,56 @@
 
   /* ページ余白 */
   @page {
-    margin: 15mm;
+    margin: 8mm;
     size: A4 portrait;
+  }
+
+  /* 月次報告書：集計サマリーカードを印刷時にコンパクト化 */
+  .card-senior {
+    padding: 8px !important;
+    margin-bottom: 6px !important;
+    border-radius: 6px !important;
+  }
+
+  /* 月次報告書：集計数値を小さく */
+  .text-4xl, .text-5xl {
+    font-size: 18pt !important;
+    line-height: 1.2 !important;
+  }
+
+  .text-3xl {
+    font-size: 14pt !important;
+    line-height: 1.2 !important;
+  }
+
+  /* テーブルのフォントと行間を詰める */
+  table {
+    font-size: 8pt !important;
+    page-break-inside: avoid;
+  }
+
+  th, td {
+    padding: 2px 4px !important;
+    line-height: 1.3 !important;
+  }
+
+  /* section-titleを小さく */
+  .section-title {
+    font-size: 11pt !important;
+    margin-bottom: 4px !important;
+  }
+
+  /* グリッドの隙間を詰める */
+  .grid {
+    gap: 6px !important;
+  }
+
+  /* テキストサイズの汎用縮小 */
+  .text-sm {
+    font-size: 8pt !important;
+  }
+
+  .text-base {
+    font-size: 9pt !important;
   }
 }

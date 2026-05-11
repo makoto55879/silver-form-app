@@ -375,11 +375,11 @@ const MonthlyReportPage: React.FC<MonthlyReportPageProps> = ({ onNavigate }) => 
 
         {/* 集計プレビュー（印刷時はタイトルを大きく表示） */}
         {/* 印刷用ヘッダー */}
-        <div className="hidden print:block text-center mb-4">
+        <div className="hidden print:block text-center mb-2">
           <h1 className="text-2xl font-bold text-gray-800">月次報告書</h1>
-          <p className="text-lg text-gray-600 mt-1">{selectedLabel}分</p>
-          <p className="text-sm text-gray-400 mt-1">出力日時：{new Date().toLocaleDateString("ja-JP")}</p>
-          <hr className="mt-3 border-gray-300" />
+          <p className="text-base text-gray-600 mt-0.5">{selectedLabel}分</p>
+          <p className="text-xs text-gray-400 mt-0.5">出力日時：{new Date().toLocaleDateString("ja-JP")}</p>
+          <hr className="mt-2 border-gray-300" />
         </div>
         {loading ? (
           <div className="card-senior text-center py-8 text-gray-400 text-lg">
@@ -388,7 +388,7 @@ const MonthlyReportPage: React.FC<MonthlyReportPageProps> = ({ onNavigate }) => 
         ) : overview && (
           <div className="card-senior">
             <h2 className="section-title">集計結果プレビュー（{selectedLabel}）</h2>
-            <div className="grid grid-cols-2 gap-4">
+            <div className="grid grid-cols-2 print:grid-cols-4 gap-4 print:gap-2">
               <div className="bg-blue-50 rounded-xl p-4 text-center">
                 <p className="text-sm text-blue-600 font-bold">稼働日数</p>
                 <p className="text-4xl font-bold text-blue-700 mt-1">{overview.activeDays}</p>
