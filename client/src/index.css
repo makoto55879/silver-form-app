@@ -200,7 +200,7 @@
     display: none !important;
   }
 
-  /* ページ全体をA4サイズに最適化 */
+  /* ウィンドウ全体をA4サイズに最適化 */
   body {
     background: white !important;
     color: black !important;
@@ -211,6 +211,13 @@
   main {
     overflow: visible !important;
     height: auto !important;
+  }
+
+  /* 印刷時に全てのコンテナのオーバーフローを解除して全内容を印刷 */
+  div, section, article {
+    overflow: visible !important;
+    height: auto !important;
+    max-height: none !important;
   }
 
   /* カードのシャドウを除去 */

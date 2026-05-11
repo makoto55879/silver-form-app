@@ -1,23 +1,26 @@
 // ========================================
 // 管理者専用 利用者管理画面
-// 利用者の新規登録・編集・削除を管理者のみが行える
+// 利用者の新規登録・編集・削除・利用履歴確認を管理者のみが行える
 // ========================================
 
 import React, { useState, useEffect, useCallback } from "react";
-import type { Member, Screen } from "../types";
+import type { Member, Screen, UsageHistory } from "../types";
 import { GENDER_LABELS, RESIDENCE_LABELS, calcAge } from "../types";
-import { getAllMembers, searchMembers, deleteMember } from "../db";
+import { getAllMembers, searchMembers, deleteMember, getUsageHistory } from "../db";
 import MemberFormPage from "./MemberFormPage";
 
 interface AdminMemberPageProps {
   onNavigate: (screen: Screen, memberId?: number) => void;
 }
 
-type SubView = "list" | "register" | "edit";
+type SubView = "list" | "register" | "edit" | "history";
 
 const AdminMemberPage: React.FC<AdminMemberPageProps> = ({ onNavigate }) => {
   const [subView, setSubView] = useState<SubView>("list");
   const [editMemberId, setEditMemberId] = useState<number | undefined>(undefined);
+  const [historyMember, setHistoryMember] = useState<Member | null>(null);
+  const [historyList, setHistoryList] = useState<UsageHistory[]>([]);
+  const [historyLoading, setHistoryLoading] = useState(false);
   const [members, setMembers] = useState<Member[]>([]);
   const [query, setQuery] = useState("");
   const [isLoading, setIsLoading] = useState(true);
@@ -60,13 +63,24 @@ const AdminMemberPage: React.FC<AdminMemberPageProps> = ({ onNavigate }) => {
     }
   };
 
+  const handleShowHistory = async (member: Member) => {
+    setHistoryMember(member);
+    setHistoryLoading(true);
+    setSubView("history");
+    try {
+      const list = await getUsageHistory(member.id);
+      setHistoryList(list);
+    } finally {
+      setHistoryLoading(false);
+    }
+  };
+
   // フォーム完了後にリストへ戻る
   const handleFormDone = (screen: Screen, memberId?: number) => {
     if (screen === "member-detail" || screen === "member-search" || screen === "home") {
       setSubView("list");
       loadMembers(query);
     } else {
-      // 他の画面へのナビゲートはそのまま渡す
       onNavigate(screen, memberId);
     }
   };
@@ -108,6 +122,100 @@ const AdminMemberPage: React.FC<AdminMemberPageProps> = ({ onNavigate }) => {
         </div>
         <div className="flex-1 overflow-hidden">
           <MemberFormPage mode="edit" memberId={editMemberId} onNavigate={handleFormDone} />
+        </div>
+      </div>
+    );
+  }
+
+  // 利用履歴画面
+  if (subView === "history" && historyMember) {
+    return (
+      <div className="flex flex-col h-full overflow-hidden">
+        {/* ヘッダー */}
+        <div className="bg-orange-50 border-b border-orange-200 px-4 py-2 flex items-center gap-3 flex-shrink-0">
+          <button
+            type="button"
+            onClick={() => setSubView("list")}
+            className="text-orange-700 font-bold text-sm underline"
+          >
+            ← 利用者一覧に戻る
+          </button>
+          <span className="text-orange-700 font-bold text-sm">利用履歴</span>
+        </div>
+
+        <div className="flex-1 overflow-y-auto px-4 py-4">
+          <div className="max-w-2xl mx-auto flex flex-col gap-4">
+            {/* 利用者情報 */}
+            <div className="card-senior">
+              <div className="flex items-center gap-4">
+                <div className={`
+                  w-14 h-14 rounded-full flex items-center justify-center
+                  text-white font-bold text-2xl flex-shrink-0
+                  ${historyMember.gender === "male" ? "bg-blue-500" :
+                    historyMember.gender === "female" ? "bg-pink-500" : "bg-gray-500"}
+                `}>
+                  {historyMember.name.charAt(0)}
+                </div>
+                <div className="flex-1">
+                  <p className="text-xl font-bold text-gray-800">{historyMember.name}</p>
+                  <p className="text-sm text-gray-500">
+                    {calcAge(historyMember.birth_date)}歳 ・ {GENDER_LABELS[historyMember.gender]} ・ {RESIDENCE_LABELS[historyMember.residence]}
+                  </p>
+                  <p className="text-sm text-gray-400">回数券残数：{historyMember.ticket_count}枚</p>
+                </div>
+              </div>
+            </div>
+
+            {/* 履歴リスト */}
+            {historyLoading ? (
+              <div className="text-center py-8 text-gray-400 text-lg">読み込み中...</div>
+            ) : historyList.length === 0 ? (
+              <div className="text-center py-12">
+                <p className="text-5xl mb-3">📋</p>
+                <p className="text-lg text-gray-500">利用履歴がありません</p>
+              </div>
+            ) : (
+              <div className="card-senior">
+                <h2 className="section-title">利用履歴（直近{historyList.length}件）</h2>
+                <div className="overflow-x-auto">
+                  <table className="w-full text-sm border-collapse">
+                    <thead>
+                      <tr className="bg-gray-100">
+                        <th className="border border-gray-200 px-2 py-2 text-left">日時</th>
+                        <th className="border border-gray-200 px-2 py-2 text-center">種別</th>
+                        <th className="border border-gray-200 px-2 py-2 text-right">金額</th>
+                        <th className="border border-gray-200 px-2 py-2 text-center">回数券</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {historyList.map((h) => (
+                        <tr key={h.id} className="bg-white hover:bg-gray-50">
+                          <td className="border border-gray-200 px-2 py-2 text-xs text-gray-600">{h.used_at}</td>
+                          <td className="border border-gray-200 px-2 py-2 text-center">
+                            <span className={`text-xs font-bold px-2 py-0.5 rounded-full ${
+                              h.note === "パワーリハビリ" ? "bg-purple-100 text-purple-700" :
+                              h.note === "回数券利用" ? "bg-green-100 text-green-700" :
+                              h.fee === 0 ? "bg-gray-100 text-gray-600" :
+                              "bg-orange-100 text-orange-700"
+                            }`}>
+                              {h.note || "都度利用"}
+                            </span>
+                          </td>
+                          <td className="border border-gray-200 px-2 py-2 text-right font-bold">
+                            {h.fee > 0 ? `${h.fee}円` : "—"}
+                          </td>
+                          <td className="border border-gray-200 px-2 py-2 text-center text-gray-500">
+                            {h.ticket_used > 0 ? `${h.ticket_used}枚` : "—"}
+                          </td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+                <p className="text-xs text-gray-400 mt-2 text-right">※ 直近20件を表示</p>
+              </div>
+            )}
+          </div>
         </div>
       </div>
     );
@@ -210,6 +318,13 @@ const AdminMemberPage: React.FC<AdminMemberPageProps> = ({ onNavigate }) => {
 
                     {/* 操作ボタン */}
                     <div className="flex gap-2 mt-3 pt-3 border-t border-gray-100">
+                      <button
+                        type="button"
+                        onClick={() => handleShowHistory(member)}
+                        className="flex-1 py-2 px-3 rounded-lg bg-blue-50 hover:bg-blue-100 text-blue-700 font-bold text-sm flex items-center justify-center gap-1 transition-colors"
+                      >
+                        📋 履歴
+                      </button>
                       <button
                         type="button"
                         onClick={() => { setEditMemberId(member.id); setSubView("edit"); }}

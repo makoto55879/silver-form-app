@@ -87,9 +87,11 @@ const CheckInPage: React.FC<CheckInPageProps> = ({ onNavigate }) => {
         uses_power_rehab: selectedMember.uses_power_rehab,
       });
       const note = isFree
-        ? "無料利用"
+        ? selectedMember.uses_power_rehab
+          ? "パワーリハビリ"
+          : "無料利用（中学生以下）"
         : selectedMember.uses_power_rehab
-          ? "パワリハ利用（都度）"
+          ? "パワーリハビリ"
           : "都度利用";
       await checkInDrop(selectedMember.id, fee, note);
       setCompletedFee(fee);

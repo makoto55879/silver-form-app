@@ -6,7 +6,8 @@
 
 import React, { useState, useEffect } from "react";
 import type { Screen, DailySummary, UsbExportFile } from "../types";
-import { getMonthlySummary, getMonthlyOverview, generateUsbExport, markTicketsAsReviewing } from "../db";
+import { getMonthlySummary, getMonthlyOverview, generateUsbExport, markTicketsAsReviewing, getAllMembers } from "../db";
+import * as XLSX from "xlsx";
 
 interface MonthlyReportPageProps {
   onNavigate: (screen: Screen) => void;
@@ -68,9 +69,89 @@ const MonthlyReportPage: React.FC<MonthlyReportPageProps> = ({ onNavigate }) => 
     }, 300);
   };
 
-  const handleExportXlsx = () => {
-    setPrintMsg("※ Webプレビュー版ではXLSX出力はサポートされていません。Tauriアプリ版で利用可能です。");
-    setTimeout(() => setPrintMsg(""), 4000);
+  const handleExportXlsx = async () => {
+    if (!overview || summaries.length === 0) return;
+    setPrintMsg("出力中...");
+
+    try {
+      const wb = XLSX.utils.book_new();
+
+      // シート1：日別集計
+      const sheet1Data = [
+        ["日別集計表（" + selectedLabel + "）"],
+        ["日", "曜", "利用者数", "無料", "売上（円）"],
+        ...summaries.map((s) => [
+          s.day,
+          s.weekday,
+          s.totalVisitors > 0 ? s.totalVisitors : "",
+          s.freeVisitors > 0 ? s.freeVisitors : "",
+          s.totalFee > 0 ? s.totalFee : "",
+        ]),
+        [
+          "合計", "",
+          summaries.reduce((a, s) => a + s.totalVisitors, 0),
+          summaries.reduce((a, s) => a + s.freeVisitors, 0),
+          summaries.reduce((a, s) => a + s.totalFee, 0),
+        ],
+      ];
+      const ws1 = XLSX.utils.aoa_to_sheet(sheet1Data);
+      ws1["!cols"] = [{ wch: 5 }, { wch: 5 }, { wch: 10 }, { wch: 8 }, { wch: 12 }];
+      XLSX.utils.book_append_sheet(wb, ws1, "日別集計");
+
+      // シート2：利用者別集計
+      const allMembers = await getAllMembers();
+      const [year, month] = selectedMonth.split("-").map(Number);
+      const startStr = `${year}/${String(month).padStart(2, "0")}/01`;
+      const endDate = new Date(year, month, 1);
+      const endStr = `${endDate.getFullYear()}/${String(endDate.getMonth() + 1).padStart(2, "0")}/01`;
+
+      // localStorageから履歴を直接取得
+      const rawHistory = localStorage.getItem("senior_gym_history");
+      const allHistory = rawHistory ? JSON.parse(rawHistory) : [];
+      const monthHistory = allHistory.filter(
+        (h: { used_at: string; ticket_used: number }) =>
+          h.used_at >= startStr && h.used_at < endStr && h.ticket_used >= 0
+      );
+
+      const memberVisitMap = new Map<number, { name: string; count: number; freeCount: number; fee: number }>();
+      for (const h of monthHistory) {
+        const member = allMembers.find((m) => m.id === h.member_id);
+        if (!member) continue;
+        if (!memberVisitMap.has(h.member_id)) {
+          memberVisitMap.set(h.member_id, { name: member.name, count: 0, freeCount: 0, fee: 0 });
+        }
+        const entry = memberVisitMap.get(h.member_id)!;
+        entry.count++;
+        entry.fee += h.fee;
+        if (h.fee === 0 && h.ticket_used === 0) entry.freeCount++;
+      }
+
+      const sheet2Data = [
+        ["利用者別集計表（" + selectedLabel + "）"],
+        ["利用者名", "利用回数", "無料回数", "合計金額（円）"],
+        ...Array.from(memberVisitMap.values()).map((v) => [
+          v.name, v.count, v.freeCount > 0 ? v.freeCount : "", v.fee > 0 ? v.fee : "",
+        ]),
+        [
+          "合計",
+          Array.from(memberVisitMap.values()).reduce((a, v) => a + v.count, 0),
+          Array.from(memberVisitMap.values()).reduce((a, v) => a + v.freeCount, 0),
+          Array.from(memberVisitMap.values()).reduce((a, v) => a + v.fee, 0),
+        ],
+      ];
+      const ws2 = XLSX.utils.aoa_to_sheet(sheet2Data);
+      ws2["!cols"] = [{ wch: 15 }, { wch: 10 }, { wch: 10 }, { wch: 14 }];
+      XLSX.utils.book_append_sheet(wb, ws2, "利用者別集計");
+
+      // ダウンロード
+      XLSX.writeFile(wb, `月次報告書_${selectedMonth.replace("-", "")}.xlsx`);
+      setPrintMsg("✅ XLSXファイルを出力しました！");
+      setTimeout(() => setPrintMsg(""), 3000);
+    } catch (e) {
+      console.error(e);
+      setPrintMsg("❌ 出力に失敗しました。ブラウザのコンソールで詳細を確認してください。");
+      setTimeout(() => setPrintMsg(""), 4000);
+    }
   };
 
   const handleUsbExport = async () => {
@@ -364,7 +445,7 @@ const MonthlyReportPage: React.FC<MonthlyReportPageProps> = ({ onNavigate }) => 
 
         {/* 日別集計テーブル（プレビュー） */}
         {summaries.length > 0 && (
-          <div className="card-senior overflow-x-auto">
+          <div className="card-senior overflow-x-auto print:overflow-visible">
             <h2 className="section-title">日別集計（{selectedLabel}）</h2>
             <table className="w-full text-sm border-collapse">
               <thead>
