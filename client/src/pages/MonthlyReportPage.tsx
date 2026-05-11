@@ -348,7 +348,7 @@ const MonthlyReportPage: React.FC<MonthlyReportPageProps> = ({ onNavigate }) => 
   // メイン画面（報告書プレビュー）
   return (
     <div className="flex flex-col h-full overflow-y-auto bg-gray-50">
-      <div className="max-w-3xl mx-auto w-full px-4 py-6 flex flex-col gap-5">
+      <div className="max-w-3xl mx-auto w-full px-4 py-6 flex flex-col gap-5 print-report-container">
 
         {/* ステップインジケーター（印刷時非表示） */}
         <div className="flex items-center gap-2 bg-orange-50 border border-orange-200 rounded-xl px-4 py-3 print:hidden">

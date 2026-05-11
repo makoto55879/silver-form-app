@@ -200,21 +200,15 @@
     display: none !important;
   }
 
-  /* ウィンドウ全体をA4サイズに最適化 */
+  /* 印刷時の背景・文字色 */
   body {
     background: white !important;
     color: black !important;
-    font-size: 10pt;
   }
 
-  /* メインコンテンツを全幅で表示 */
-  main {
-    overflow: visible !important;
-    height: auto !important;
-  }
-
-  /* 印刷時に全てのコンテナのオーバーフローを解除して全内容を印刷 */
-  div, section, article {
+  /* 月次報告書の印刷コンテナのみoverflowを解除（他のdivには影響させない） */
+  .print-report-container,
+  .print-report-container * {
     overflow: visible !important;
     height: auto !important;
     max-height: none !important;
