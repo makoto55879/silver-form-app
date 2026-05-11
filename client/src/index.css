@@ -206,13 +206,7 @@
     color: black !important;
   }
 
-  /* 月次報告書の印刷コンテナのみoverflowを解除（他のdivには影響させない） */
-  .print-report-container,
-  .print-report-container * {
-    overflow: visible !important;
-    height: auto !important;
-    max-height: none !important;
-  }
+
 
   /* カードのシャドウを除去 */
   .card-senior,

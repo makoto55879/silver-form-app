@@ -62,10 +62,94 @@ const MonthlyReportPage: React.FC<MonthlyReportPageProps> = ({ onNavigate }) => 
   };
 
   const handlePrintPdf = () => {
+    if (!overview || summaries.length === 0) return;
     setPrintMsg("印刷ダイアログを開いています...");
+
+    // 印刷用HTMLを構築（iframe方式→メイン画面のDOMに影響しない）
+    const today = new Date().toLocaleDateString("ja-JP");
+    const rowsHtml = summaries.map((s) => {
+      const isRed = s.weekday === "日";
+      const isBlue = s.weekday === "土";
+      const color = isRed ? "color:#dc2626" : isBlue ? "color:#2563eb" : "";
+      const bg = s.totalVisitors > 0 ? "" : "background:#f9fafb;color:#9ca3af";
+      return `<tr style="${bg}">
+        <td style="border:1px solid #e5e7eb;padding:2px 4px;text-align:center;font-weight:bold;${color}">${s.day}</td>
+        <td style="border:1px solid #e5e7eb;padding:2px 4px;text-align:center;${color}">${s.weekday}</td>
+        <td style="border:1px solid #e5e7eb;padding:2px 4px;text-align:center">${s.totalVisitors > 0 ? s.totalVisitors : "—"}</td>
+        <td style="border:1px solid #e5e7eb;padding:2px 4px;text-align:center">${s.freeVisitors > 0 ? s.freeVisitors : "—"}</td>
+        <td style="border:1px solid #e5e7eb;padding:2px 4px;text-align:right">${s.totalFee > 0 ? s.totalFee.toLocaleString() : "—"}</td>
+      </tr>`;
+    }).join("");
+    const totalVisitors = summaries.reduce((a, s) => a + s.totalVisitors, 0);
+    const totalFree = summaries.reduce((a, s) => a + s.freeVisitors, 0);
+    const totalFee = summaries.reduce((a, s) => a + s.totalFee, 0);
+    const ticketCount = exportData?.tickets.length ?? 0;
+
+    const printHtml = `<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8">
+  <title>月次報告書 ${selectedLabel}</title>
+  <style>
+    @page { size: A4 portrait; margin: 10mm; }
+    body { font-family: "Noto Sans JP", "Hiragino Kaku Gothic ProN", "Meiryo", sans-serif; font-size: 9pt; color: #111; background: white; margin: 0; }
+    h1 { font-size: 14pt; font-weight: bold; text-align: center; margin: 0 0 2px; }
+    .subtitle { text-align: center; font-size: 9pt; color: #555; margin: 0 0 2px; }
+    .date { text-align: center; font-size: 7pt; color: #999; margin: 0 0 6px; }
+    hr { border: none; border-top: 1px solid #ccc; margin: 0 0 8px; }
+    .summary { display: grid; grid-template-columns: repeat(4, 1fr); gap: 4px; margin-bottom: 8px; }
+    .summary-card { border: 1px solid #ccc; border-radius: 4px; padding: 4px 6px; text-align: center; }
+    .summary-label { font-size: 7pt; font-weight: bold; margin-bottom: 2px; }
+    .summary-value { font-size: 16pt; font-weight: bold; line-height: 1.1; }
+    .summary-unit { font-size: 7pt; }
+    .section-title { font-size: 10pt; font-weight: bold; border-bottom: 2px solid #fed7aa; padding-bottom: 2px; margin: 0 0 4px; }
+    table { width: 100%; border-collapse: collapse; font-size: 8pt; }
+    th { background: #f3f4f6; border: 1px solid #e5e7eb; padding: 2px 4px; text-align: center; }
+    .total-row { background: #fff7ed; font-weight: bold; }
+    .total-row td { border: 1px solid #e5e7eb; padding: 2px 4px; }
+  </style>
+</head>
+<body>
+  <h1>月次報告書</h1>
+  <p class="subtitle">${selectedLabel}分</p>
+  <p class="date">出力日時：${today}</p>
+  <hr>
+  <div class="summary">
+    <div class="summary-card"><div class="summary-label" style="color:#1d4ed8">稼働日数</div><div class="summary-value" style="color:#1d4ed8">${overview.activeDays}</div><div class="summary-unit" style="color:#3b82f6">日</div></div>
+    <div class="summary-card"><div class="summary-label" style="color:#c2410c">延べ利用者数</div><div class="summary-value" style="color:#c2410c">${overview.totalVisitors}</div><div class="summary-unit" style="color:#f97316">人</div></div>
+    <div class="summary-card"><div class="summary-label" style="color:#15803d">売上合計</div><div class="summary-value" style="color:#15803d">${overview.totalFee.toLocaleString()}</div><div class="summary-unit" style="color:#22c55e">円</div></div>
+    <div class="summary-card"><div class="summary-label" style="color:#7e22ce">回収済み回数券</div><div class="summary-value" style="color:#7e22ce">${ticketCount}</div><div class="summary-unit" style="color:#a855f7">枚（USB出力対象）</div></div>
+  </div>
+  <p class="section-title">日別集計（${selectedLabel}）</p>
+  <table>
+    <thead><tr><th>日</th><th>曜</th><th>利用者数</th><th>無料</th><th>売上(円)</th></tr></thead>
+    <tbody>${rowsHtml}</tbody>
+    <tfoot><tr class="total-row"><td colspan="2" style="text-align:center">合計</td><td style="text-align:center">${totalVisitors}</td><td style="text-align:center">${totalFree}</td><td style="text-align:right">${totalFee.toLocaleString()}</td></tr></tfoot>
+  </table>
+</body>
+</html>`;
+
+    // 印刷用iframeを動的生成（メイン画面のDOMに影響しない）
+    const iframe = document.createElement("iframe");
+    iframe.style.position = "fixed";
+    iframe.style.top = "-9999px";
+    iframe.style.left = "-9999px";
+    iframe.style.width = "210mm";
+    iframe.style.height = "297mm";
+    document.body.appendChild(iframe);
+
+    const iframeDoc = iframe.contentDocument || iframe.contentWindow?.document;
+    if (!iframeDoc) { setPrintMsg(""); return; }
+    iframeDoc.open();
+    iframeDoc.write(printHtml);
+    iframeDoc.close();
+
     setTimeout(() => {
-      window.print();
-      setPrintMsg("");
+      iframe.contentWindow?.print();
+      setTimeout(() => {
+        document.body.removeChild(iframe);
+        setPrintMsg("");
+      }, 500);
     }, 300);
   };
 
